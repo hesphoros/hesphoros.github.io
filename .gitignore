@@ -35,12 +35,8 @@ public/map.json
 # Vue CLI outputDir + full site bundle; CI builds and deploys via GitHub Pages
 /docs/
 
-# Obsidian local workspace/config (keep plugins tracked)
+# Obsidian vault state. Plugins, themes, and the enable list are installed by HesObsidianManager.
 .obsidian/
-blog/.obsidian/**
-!blog/.obsidian/plugins/
-!blog/.obsidian/plugins/**
-blog/.obsidian/workspace.json
-blog/.obsidian/cache/
+blog/.obsidian/
 .DS_Store
 Thumbs.db

@@ -18,14 +18,15 @@
   - `public/map.json`
   - `docs/desktop_*.json`
   - `docs/map.json`
-- Obsidian 本地工作区配置：
+- Obsidian 本地工作区，包括插件、主题和启用列表：
   - `.obsidian/`
-  - `blog/.obsidian/**`（插件目录除外）
+  - `blog/.obsidian/`
 
 ### 2) 明确保留
 
 - `public/musics.json`（业务数据，非 `generate.py` 自动生成）
-- `blog/.obsidian/plugins/**`（按当前仓库策略保留插件内容）
+
+`blog/` 的插件、主题和 `community-plugins.json` 不进入本仓库。克隆后在 [HesObsidianManager](https://github.com/HesKnowledgeOrg/HesObsidianManager) 对 Vault `blog` 执行 `apply`。说明见 [README.MD](README.MD#obsidian-plugins)。
 
 ## 三、日常提交流程
 
