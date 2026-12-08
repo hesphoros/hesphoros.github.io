@@ -54,18 +54,19 @@ Resourse from:
 
 ## Obsidian plugins
 
-`blog/` is an Obsidian vault. This repository does not track `blog/.obsidian/`, including plugin binaries, themes, and `community-plugins.json`. [HesObsidianManager](https://github.com/HesKnowledgeOrg/HesObsidianManager) installs them.
+`blog/` is an Obsidian vault. This repository does not track `blog/.obsidian/`, including plugin binaries, themes, and `community-plugins.json`. [HesObsidianManager](https://github.com/HesKnowledgeOrg/HesObsidianManager) installs them. The command is `hom`, and it runs from that repository, not from this website.
 
 On a machine that already binds this vault as `blog`:
 
 ```text
-npm run obsidian-manager -- list
-npm run obsidian-manager -- pull
-npm run obsidian-manager -- diff --vault blog
-npm run obsidian-manager -- apply --vault blog
-npm run obsidian-manager -- check --vault blog
+cd HesObsidianManager
+npm run hom -- list
+npm run hom -- pull
+npm run hom -- diff --vault blog
+npm run hom -- apply --vault blog
+npm run hom -- check --vault blog
 ```
 
-The profile is `blog`. It enables Advanced Canvas, Dataview, Editing Toolbar, File Preview, Mind Map, Code Preview, Excalidraw, and Pandoc Plugin. The locked versions live in `registry/plugins.lock.json` of HesObsidianManager. Run `diff` before `apply`. Close Obsidian first when the command needs to change the enable list.
+The profile is `blog`. It enables Advanced Canvas, Dataview, Editing Toolbar, File Preview, Mind Map, Code Preview, Excalidraw, and Pandoc Plugin. That profile, the plugin catalogs, and `registry/plugins.lock.json` live in the private submodule [HesObsidianProfiles](https://github.com/HesKnowledgeOrg/HesObsidianProfiles). Run `diff` before `apply`. Close Obsidian first when the command needs to change the enable list.
 
-Profiles are in the private submodule [HesObsidianProfiles](https://github.com/HesKnowledgeOrg/HesObsidianProfiles). See also [REPO_SYNC_GUIDELINES.md](REPO_SYNC_GUIDELINES.md) for what this website repository does and does not commit.
+See also [REPO_SYNC_GUIDELINES.md](REPO_SYNC_GUIDELINES.md) for what this website repository does and does not commit.

@@ -26,7 +26,7 @@
 
 - `public/musics.json`（业务数据，非 `generate.py` 自动生成）
 
-`blog/` 的插件、主题和 `community-plugins.json` 不进入本仓库。克隆后在 [HesObsidianManager](https://github.com/HesKnowledgeOrg/HesObsidianManager) 对 Vault `blog` 执行 `apply`。说明见 [README.MD](README.MD#obsidian-plugins)。
+`blog/` 的插件、主题和 `community-plugins.json` 不进入本仓库。克隆后在 [HesObsidianManager](https://github.com/HesKnowledgeOrg/HesObsidianManager) 仓库里执行 `npm run hom -- apply --vault blog`。清单、锁和 Profile `blog` 在私有子模块 [HesObsidianProfiles](https://github.com/HesKnowledgeOrg/HesObsidianProfiles)。说明见 [README.MD](README.MD#obsidian-plugins)。
 
 ## 三、日常提交流程
 
