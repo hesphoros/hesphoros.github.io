@@ -1,286 +1,268 @@
-## 🎫 Token 详解
+---
+title: Token 认证与授权体系深度详解（JWT / Refresh / OAuth2 / API Key / CSRF）
+aliases:
+  - Token详解
+  - JWT与Token认证
+  - Access Token与Refresh Token
+tags:
+  - api-security
+  - authentication
+  - authorization
+  - token
+  - jwt
+  - oauth2
+  - csrf
+  - rfc7519
+  - rfc6749
+status: completed
+rfc:
+  - RFC 7519
+  - RFC 6749
+  - RFC 6750
+  - RFC 7636
+  - RFC 9700
+related:
+  - "[[00-HesAPIResearch-总览MOC]]"
+  - "[[04-HTTP报文要素-Headers-Cookies-Query-Body]]"
+  - "[[05-HTTP状态码体系]]"
+  - "[[07-HTTPS-TLS与HTTP协议演进]]"
+  - "[[SSL]]"
+  - "[[HMAC]]"
+  - "[[编码基础知识]]"
+created: 2026-03-01
+updated: 2026-12-19
+---
 
-Token 是一个广泛使用的概念，在不同的技术领域有不同的含义
+# Token 认证与授权体系深度详解
+
+> [!abstract] 核心概要
+> 在无状态的 HTTP 协议之上（见 [[02-HTTP请求与响应结构]]），**Token（令牌）** 是用于**身份认证（Authentication）、权限授权（Authorization）与防篡改数据传递**的核心凭证。本文系统梳理五大类 Token（JWT Access Token、Refresh Token、OAuth 2.0 / OIDC Token、API Key、CSRF Token）的协议结构、工程实现、常见安全攻击面（`alg: none`、算法混淆、重放与撤销难题）以及与 Session 的架构选型对比。
+
+跨模块关联：[[00-HesAPIResearch-总览MOC]] | [[04-HTTP报文要素-Headers-Cookies-Query-Body]] | [[SSL]] | [[HMAC]]
 
 ---
 
-## 一、Token 的基本概念
+## 一、Token 的基本概念与形态分类
 
-### 定义
-**Token（令牌）** 是一个用于**身份验证、授权或数据传递**的字符串，通常包含经过编码的信息。可以理解为：
-- 🎟️ **数字门票** - 证明你有权访问某些资源
-- 🔑 **电子钥匙** - 打开特定服务的凭证
-- 📇 **身份证明** - 表明你是谁
+**Token（令牌）** 本质上是服务端签发的一段凭证字符串，可以理解为：
+- **数字门票**：证明持有者有权访问指定范围的资源（Scope）；
+- **电子钥匙**：在有效期与权限边界内直接换取受保护数据；
+- **防篡改身份声明**：在自包含令牌中携带可离线验签的身份信息。
+
+从底层结构看，所有认证令牌可分为两大范式：
+
+| 范式 | 典型代表 | 本质特点 | 优点 | 缺点 |
+| :--- | :--- | :--- | :--- | :--- |
+| **自包含令牌（Self-Contained）** | **JWT**（RFC 7519）、PASETO | 令牌本身携带元数据 + 数字签名，服务端无需查库即可离线验签 | 极易水平扩展、微服务零中心瓶颈、天然支持跨服务传递 | 体积较大、**无法在过期前天然强制吊销**、Payload 明文可见 |
+| **不透明令牌（Opaque Token）** | 随机高熵字符串（`32 bytes hex/base64`）+ Redis/DB | 客户端看到的是无意义随机串，真实身份与权限存在服务端存储 | **可随时秒级吊销**、不泄露任何业务字段、体积极小 | 每次验签需查中心存储（Redis / Introspection 端点） |
 
 ---
 
-## 二、Token 的主要类型
+## 二、五大核心 Token 类型与工程实践
 
-### 1. **访问令牌（Access Token）** ⭐⭐⭐⭐⭐
+### 1. 访问令牌（Access Token）与 JWT（RFC 7519）
 
-用于访问受保护的资源或 API。
+**JWT（JSON Web Token）** 是最流行的自包含 Access Token，由三段 **Base64URL** 编码字符串以 `.` 拼接而成：
 
-#### JWT (JSON Web Token) - 最流行
-
-**结构：**
-```
+```text
 Header.Payload.Signature
 ```
 
-**实际示例：**
-```
+实际示例：
+```text
 eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c
 ```
 
-**解码后：**
-
+#### (1) 三段结构解剖
 ```json
-// Header
+// 1. Header（算法与类型声明，Base64URL 编码）
 {
-  "alg": "HS256",
-  "typ": "JWT"
+  "alg": "RS256",          // 签名算法：HS256(对称) / RS256 / ES256 / EdDSA(非对称)
+  "typ": "JWT",
+  "kid": "key-2026-01"     // 密钥 ID，配合 JWKS 平滑轮换公钥
 }
 
-// Payload
+// 2. Payload（声明集合 Claims，Base64URL 编码 —— 注意：明文可解码！）
 {
-  "sub": "1234567890",
-  "name": "John Doe",
-  "email": "john@example.com",
-  "role": "admin",
-  "iat": 1516239022,    // 签发时间
-  "exp": 1516242622     // 过期时间
+  "iss": "https://auth.example.com",  // Issuer：签发者
+  "sub": "usr_1234567890",            // Subject：用户唯一主体 ID
+  "aud": "https://api.example.com",   // Audience：目标接收服务（防跨服务重放）
+  "iat": 1766131200,                  // Issued At：签发时间戳（秒）
+  "nbf": 1766131200,                  // Not Before：生效时间
+  "exp": 1766132100,                  // Expiration：过期时间（推荐短期 5~15 分钟）
+  "jti": "9b1deb4d-3b7d-4bad-9bdd",   // JWT ID：全局唯一 ID，用于黑名单撤销/防重放
+  "scope": "read:profile write:posts" // 自定义最小权限声明
 }
 
-// Signature
-HMACSHA256(
-  base64UrlEncode(header) + "." +
-  base64UrlEncode(payload),
-  secret
-)
+// 3. Signature（防篡改签名）
+Sign(base64UrlEncode(Header) + "." + base64UrlEncode(Payload), PrivateKey_or_Secret)
 ```
 
-#### JWT 实际应用
+> [!warning] JWT 最核心的认知红线
+> 1. **Base64URL 是编码不是加密！** 任何人拿到 JWT 都可以直接解码看到 Header 和 Payload 的全部 JSON 内容（详见 [[编码基础知识#一、核心概念分层：字符集、字符编码与传输编码]]）。**绝对禁止**在 Payload 中放密码、身份证号、银行卡号等敏感信息；若确需加密载荷，应使用 **JWE（JSON Web Encryption）**。
+> 2. **签名的作用是防篡改，不是保密**：修改 Payload 中任意 1 bit（例如把 `role: "user"` 改为 `"admin"`），签名校验立刻失败。
 
-**Node.js 示例：**
+#### (2) 对称签名（HS256）vs 非对称签名（RS256 / ES256）
+
+| 签名方案 | 底层密码学 | 密钥分发模型 | 适用架构 |
+| :--- | :--- | :--- | :--- |
+| **`HS256` / `HS512`** | 对称 [[HMAC]]-SHA256 | 签发方与所有验签方**共享同一把密钥** | 单体应用或极小内部可信闭环（一旦某业务节点泄露密钥，攻击者可伪造任意 Token） |
+| **`RS256` / `ES256` / `EdDSA`** | 非对称 RSA / ECDSA / Ed25519 | **认证中心独持私钥签发**；所有 API 网关与微服务通过 **`/.well-known/jwks.json`（JWKS）** 拉取公钥离线验签 | **微服务、开放平台、第三方联邦认证（强烈推荐）**；其中 `ES256` / `EdDSA` 比 `RS256` 签名更短、验签更快 |
+
+#### (3) JWT 高频安全攻击面与防御清单
+
+> [!danger] 必须封堵的 4 类经典 JWT 漏洞
+> 1. **`alg: none` 空算法绕过**：攻击者篡改 Header 为 `{"alg": "none"}` 并删去第三段签名。
+>    - **防御**：验签时**强制传入算法白名单**（如 `algorithms: ['RS256']`），绝不盲信 Header 里的 `alg`！
+> 2. **RS256 → HS256 算法混淆攻击**：服务端原本用 `RS256`（公钥验签），攻击者把 Header 改成 `HS256`，并用服务器**公开的公钥字节**作为 HMAC 密钥签发伪造 Token，若验签库未限定算法就会把公钥当成对称密钥验签通过！
+>    - **防御**：强制绑定 `algorithms: ['RS256']`，分离公钥与对称密钥变量。
+> 3. **弱密钥离线爆破**：`HS256` 使用短口令（如 `'secret123'`），攻击者拿到任意一条 JWT 即可离线字典爆破出密钥。
+>    - **防御**：对称密钥至少 256-bit（32 字节）密码学随机熵。
+> 4. **`kid` 参数注入**：若服务端直接拼接 Header 里的 `kid` 查 SQL 或读文件路径（如 `kid: "../../dev/null"`），会导致 SQL 注入或空文件密钥绕过。
+>    - **防御**：`kid` 仅允许从预加载的合法白名单 Map/JWKS 中精确匹配。
+
+#### (4) Node.js 规范化签发与验签示例
+
 ```javascript
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 
-// 1. 生成 Token
-const generateToken = (userId) => {
-  const payload = {
-    sub: userId,
-    name: 'hesphoros',
-    role: 'developer',
-    iat: Math.floor(Date.now() / 1000)
-  };
-  
-  const secret = 'your-secret-key-keep-it-safe';
-  const options = {
-    expiresIn: '24h'  // 24小时后过期
-  };
-  
-  return jwt.sign(payload, secret, options);
-};
+const JWT_SECRET = process.env.JWT_SECRET; // 至少 32 字节随机高熵密钥（生产微服务推荐改用 RS256/ES256 公私钥）
+const JWT_ISSUER = 'https://auth.example.com';
+const JWT_AUDIENCE = 'https://api.example.com';
 
-// 生成 token
-const token = generateToken('user123');
-console.log('Token:', token);
-
-// 2. 验证 Token
-const verifyToken = (token) => {
-  try {
-    const decoded = jwt.verify(token, 'your-secret-key-keep-it-safe');
-    console.log('Token 有效:', decoded);
-    return decoded;
-  } catch (error) {
-    console.error('Token 无效:', error.message);
-    return null;
-  }
-};
-
-// 3. 在 Express 中间件中使用
-const express = require('express');
-const app = express();
-
-// 认证中间件
-const authenticateToken = (req, res, next) => {
-  // 从请求头获取 token
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN
-  
-  if (!token) {
-    return res.status(401).json({ error: '缺少访问令牌' });
-  }
-  
-  jwt.verify(token, 'your-secret-key-keep-it-safe', (err, user) => {
-    if (err) {
-      return res.status(403).json({ error: '令牌无效或已过期' });
-    }
-    req.user = user;
-    next();
-  });
-};
-
-// 受保护的路由
-app.get('/api/protected', authenticateToken, (req, res) => {
-  res.json({ 
-    message: '这是受保护的数据',
-    user: req.user 
-  });
-});
-
-// 登录路由（生成 token）
-app.post('/api/login', (req, res) => {
-  // 验证用户名密码（示例简化）
-  const { username, password } = req.body;
-  
-  if (username === 'hesphoros' && password === 'password123') {
-    const token = generateToken(username);
-    res.json({ 
-      message: '登录成功',
-      token: token 
-    });
-  } else {
-    res.status(401).json({ error: '用户名或密码错误' });
-  }
-});
-
-app.listen(3000);
-```
-
-**前端使用示例：**
-```javascript
-// 登录并保存 token
-async function login(username, password) {
-  const response = await fetch('http://localhost:3000/api/login', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
+// 1. 生成短期 Access Token（含标准注册声明 + jti）
+const generateAccessToken = (user) => {
+  return jwt.sign(
+    {
+      sub: user.id,
+      role: user.role,
+      scope: user.scope,
+      jti: crypto.randomUUID(),
     },
-    body: JSON.stringify({ username, password })
-  });
-  
-  const data = await response.json();
-  
-  // 保存 token 到 localStorage
-  localStorage.setItem('token', data.token);
-  console.log('登录成功，Token 已保存');
-}
-
-// 使用 token 访问受保护的 API
-async function fetchProtectedData() {
-  const token = localStorage.getItem('token');
-  
-  const response = await fetch('http://localhost:3000/api/protected', {
-    headers: {
-      'Authorization': `Bearer ${token}`
+    JWT_SECRET,
+    {
+      algorithm: 'HS256',
+      issuer: JWT_ISSUER,
+      audience: JWT_AUDIENCE,
+      expiresIn: '15m',
     }
-  });
-  
-  if (response.ok) {
-    const data = await response.json();
-    console.log('受保护的数据:', data);
-  } else {
-    console.error('访问被拒绝');
-  }
-}
+  );
+};
 
-// 登出
-function logout() {
-  localStorage.removeItem('token');
-  console.log('已登出');
-}
+// 2. Express 认证中间件（严格算法白名单 + 区分 401/403）
+const authenticateToken = (req, res, next) => {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
+
+  if (!token) {
+    res.set('WWW-Authenticate', 'Bearer realm="api"');
+    return res.status(401).json({ error: 'missing_token', message: '缺少访问令牌' });
+  }
+
+  try {
+    // 强制校验 algorithms / issuer / audience，杜绝 alg:none 与算法混淆
+    const decoded = jwt.verify(token, JWT_SECRET, {
+      algorithms: ['HS256'],
+      issuer: JWT_ISSUER,
+      audience: JWT_AUDIENCE,
+    });
+    req.user = decoded;
+    next();
+  } catch (err) {
+    // 注意：Token 过期或签名无效属于“未认证”，按 RFC 9110 应返回 401 而非 403！
+    res.set('WWW-Authenticate', 'Bearer error="invalid_token"');
+    return res.status(401).json({ error: 'invalid_token', message: '令牌无效或已过期' });
+  }
+};
 ```
+
+> [!info] 状态码辨析（衔接 [[05-HTTP状态码体系#1. 401 Unauthorized vs 403 Forbidden]]）
+> - 缺少 Token、Token 过期、签名校验失败 → 返回 **`401 Unauthorized`** + `WWW-Authenticate: Bearer`，前端拦截器据此触发自动刷新或跳转登录。
+> - Token 合法有效，但当前用户的 `role` / `scope` 无权操作目标接口 → 返回 **`403 Forbidden`**。
 
 ---
 
-### 2. **刷新令牌（Refresh Token）**
+### 2. 刷新令牌（Refresh Token）与轮换机制（Rotation）
 
-用于获取新的访问令牌，通常有效期更长。
+由于 Access Token 必须保持**短有效期（如 5–15 分钟）**以缩小泄露窗口，系统引入长有效期（如 7–30 天）的 **Refresh Token** 实现无感续期。
 
-**工作流程：**
+#### 现代安全标准：Refresh Token Rotation + 复用检测（RFC 9700）
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as Client (SPA / App)
+    participant API as Resource API
+    participant Auth as Auth Server + Redis
+
+    C->>Auth: POST /login (账号密码)
+    Auth-->>C: Access Token (15m, 内存) + Set-Cookie: Refresh Token R1 (7d, HttpOnly+Secure+SameSite)
+    C->>API: GET /orders (Authorization: Bearer AT1)
+    API-->>C: 401 Unauthorized (AT1 已过期)
+
+    C->>Auth: POST /auth/refresh (自动携带 Cookie: R1)
+    Note right of Auth: 1. 校验 R1 是否在库中有效<br/>2. 立即标记 R1 已使用/作废<br/>3. 签发新 AT2 + 新 Refresh Token R2（同属一个 Token Family）
+    Auth-->>C: 返回 AT2 + Set-Cookie: R2
+
+    Note over C,Auth: ⚠️ 若攻击者事后重放已被消耗的旧 R1：
+    C->>Auth: POST /auth/refresh (重放旧 R1!)
+    Note right of Auth: 触发 Reuse Detection!<br/>立即吊销整个 Family (含 R2)，强制用户重新登录
+    Auth-->>C: 401 Unauthorized (会话已强制终止)
 ```
-1. 用户登录 → 返回 Access Token (短期) + Refresh Token (长期)
-2. 使用 Access Token 访问 API
-3. Access Token 过期 → 使用 Refresh Token 获取新的 Access Token
-4. Refresh Token 过期 → 需要重新登录
-```
 
-**实现示例：**
+#### 前端并发 401 刷新：避免“刷新雪崩”的单飞队列（Single-Flight）
+
+当页面同时发出 5 个接口请求且 Access Token 刚好过期，如果 5 个请求各自触发 `/refresh`，在开启 Rotation 后第 2~5 个请求会因为携带旧 Refresh Token 触发误报吊销！正确做法是加**单飞锁 + 等待队列**：
+
 ```javascript
-// 生成双令牌
-const generateTokens = (userId) => {
-  const accessToken = jwt.sign(
-    { sub: userId, type: 'access' },
-    'access-secret',
-    { expiresIn: '15m' }  // 15分钟
-  );
-  
-  const refreshToken = jwt.sign(
-    { sub: userId, type: 'refresh' },
-    'refresh-secret',
-    { expiresIn: '7d' }   // 7天
-  );
-  
-  return { accessToken, refreshToken };
-};
-
-// 刷新令牌端点
-app.post('/api/refresh', (req, res) => {
-  const { refreshToken } = req.body;
-  
-  if (!refreshToken) {
-    return res.status(401).json({ error: '缺少刷新令牌' });
-  }
-  
-  jwt.verify(refreshToken, 'refresh-secret', (err, user) => {
-    if (err) {
-      return res.status(403).json({ error: '刷新令牌无效' });
-    }
-    
-    // 生成新的访问令牌
-    const newAccessToken = jwt.sign(
-      { sub: user.sub, type: 'access' },
-      'access-secret',
-      { expiresIn: '15m' }
-    );
-    
-    res.json({ accessToken: newAccessToken });
-  });
-});
-```
-
-**前端自动刷新：**
-```javascript
-// Axios 拦截器自动刷新 token
 import axios from 'axios';
 
+let isRefreshing = false;
+let pendingQueue = [];
+
+const flushQueue = (error, newToken = null) => {
+  pendingQueue.forEach(({ resolve, reject }) => (error ? reject(error) : resolve(newToken)));
+  pendingQueue = [];
+};
+
 axios.interceptors.response.use(
-  response => response,
-  async error => {
-    const originalRequest = error.config;
-    
-    // 如果是 401 错误且未重试过
-    if (error.response.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true;
-      
+  (res) => res,
+  async (error) => {
+    const original = error.config;
+    if (error.response?.status === 401 && !original._retry) {
+      original._retry = true;
+
+      if (isRefreshing) {
+        // 已有刷新在进行，挂载到等待队列，刷新完成后统一复用新 Token 重放
+        return new Promise((resolve, reject) => {
+          pendingQueue.push({
+            resolve: (token) => {
+              original.headers.Authorization = `Bearer ${token}`;
+              resolve(axios(original));
+            },
+            reject,
+          });
+        });
+      }
+
+      isRefreshing = true;
       try {
-        const refreshToken = localStorage.getItem('refreshToken');
-        const response = await axios.post('/api/refresh', { refreshToken });
-        
-        const { accessToken } = response.data;
-        localStorage.setItem('token', accessToken);
-        
-        // 重新发送原请求
-        originalRequest.headers['Authorization'] = `Bearer ${accessToken}`;
-        return axios(originalRequest);
-      } catch (refreshError) {
-        // 刷新失败，跳转到登录页
+        // Refresh Token 存在 HttpOnly Cookie 中，withCredentials 自动附带
+        const { data } = await axios.post('/api/refresh', null, { withCredentials: true });
+        const newAccessToken = data.accessToken;
+        setMemoryAccessToken(newAccessToken);
+        flushQueue(null, newAccessToken);
+        original.headers.Authorization = `Bearer ${newAccessToken}`;
+        return axios(original);
+      } catch (refreshErr) {
+        flushQueue(refreshErr, null);
         window.location.href = '/login';
-        return Promise.reject(refreshError);
+        return Promise.reject(refreshErr);
+      } finally {
+        isRefreshing = false;
       }
     }
-    
     return Promise.reject(error);
   }
 );
@@ -288,428 +270,132 @@ axios.interceptors.response.use(
 
 ---
 
-### 3. **OAuth Token（第三方登录）**
+### 3. OAuth 2.0 与 OIDC Token（第三方授权与联邦登录）
 
-用于授权第三方应用访问用户资源。
+**核心概念辨析**：
+- **OAuth 2.0（RFC 6749）是授权协议（Authorization）**：签发 **Access Token**，代表“用户授权第三方应用 A 以指定 `scope` 访问资源服务器 B”，它不直接证明用户身份。
+- **OIDC（OpenID Connect）构建在 OAuth 2.0 之上，是认证协议（Authentication）**：额外签发一个固定为 JWT 格式的 **ID Token**，用来向客户端可靠证明“当前登录的人是谁”。
 
-**OAuth 2.0 流程：**
+#### 现代首选流程：Authorization Code + PKCE（RFC 7636）
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as User / Browser
+    participant App as Client App (SPA / Backend)
+    participant IdP as Authorization Server (GitHub / Google)
+
+    Note left of App: 生成随机 state (防 CSRF)<br/>与 code_verifier → SHA256 得 code_challenge (PKCE)
+    U->>App: 点击“使用 GitHub 登录”
+    App-->>U: 302 重定向至 IdP /authorize?<br/>client_id=...&state=...&code_challenge=...&code_challenge_method=S256
+    U->>IdP: 登录并点击同意授权
+    IdP-->>U: 302 回调 /callback?code=AUTH_CODE&state=...
+    U->>App: 携带 code 与 state 访问回调
+    Note left of App: 严格校验 state 一致性!
+    App->>IdP: POST /oauth/token<br/>(Content-Type: application/x-www-form-urlencoded)<br/>grant_type=authorization_code&code=...&code_verifier=...
+    IdP-->>App: 返回 access_token (+ refresh_token + id_token)
 ```
-1. 用户点击"使用 GitHub 登录"
-2. 跳转到 GitHub 授权页面
-3. 用户同意授权
-4. GitHub 返回 Authorization Code
-5. 应用用 Code 换取 Access Token
-6. 使用 Token 访问用户信息
-```
 
-**GitHub OAuth 示例：**
-```javascript
-// 1. 重定向到 GitHub 授权页面
-app.get('/auth/github', (req, res) => {
-  const clientId = 'your-github-client-id';
-  const redirectUri = 'http://localhost:3000/auth/github/callback';
-  const scope = 'user:email';
-  
-  const authUrl = `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&scope=${scope}`;
-  
-  res.redirect(authUrl);
-});
-
-// 2. GitHub 回调处理
-app.get('/auth/github/callback', async (req, res) => {
-  const { code } = req.query;
-  
-  // 用 code 换取 access token
-  const tokenResponse = await axios.post('https://github.com/login/oauth/access_token', {
-    client_id: 'your-github-client-id',
-    client_secret: 'your-github-client-secret',
-    code: code
-  }, {
-    headers: { 'Accept': 'application/json' }
-  });
-  
-  const accessToken = tokenResponse.data.access_token;
-  
-  // 使用 access token 获取用户信息
-  const userResponse = await axios.get('https://api.github.com/user', {
-    headers: { 'Authorization': `Bearer ${accessToken}` }
-  });
-  
-  const user = userResponse.data;
-  
-  // 创建自己的 JWT token
-  const myToken = jwt.sign({ githubId: user.id, username: user.login }, 'my-secret');
-  
-  res.json({ token: myToken, user });
-});
-```
+#### 四大 OAuth 2.0 授权模式现状
+| 模式 | 适用场景 | 现状（RFC 9700） |
+| :--- | :--- | :--- |
+| **Authorization Code + PKCE** | Web 后端应用、SPA、移动 App（所有有用户参与的场景） | ✅ **唯一推荐标准** |
+| **Client Credentials** | 后端服务间 M2M 调用（无终端用户） | ✅ 推荐 |
+| **Device Authorization Grant** | 智能电视、CLI 命令行工具（无浏览器输入） | ✅ 推荐 |
+| ~~Implicit / Resource Owner Password~~ | 早期 SPA / 传明文密码换 Token | ❌ **已正式废弃**（Token 暴露在 URL Fragment 或泄露用户密码） |
 
 ---
 
-### 4. **API Token（API 密钥）**
+### 4. API Token / API Key（程序间调用密钥）
 
-用于程序间认证，通常是长期有效的随机字符串。
+用于 CLI、SDK、Webhook 或机器间（M2M）认证，常见高辨识度前缀格式如 `sk_live_...`、`ghp_...`（便于 GitHub Secret Scanning 自动拦截误提交泄露）。
 
-**生成和使用：**
+#### 生产级安全设计三原则
+1. **高熵随机生成 + 仅展示一次**：用 `crypto.randomBytes(32)` 生成，创建时向用户展示一次后，服务端数据库**只存 `SHA-256` 哈希值**（绝不明文入库，防止拖库导致全站 API Key 失守）。
+2. **恒定时间比对（防时序攻击）**：校验哈希时使用 `crypto.timingSafeEqual`，避免普通 `===` 按字节提前返回暴露耗时差异。
+3. **仅走 Header 传输 + 最小权限与轮换**：放进 `Authorization: Bearer <key>` 或 `X-API-Key: <key>`（绝不放 URL Query，见 [[04-HTTP报文要素-Headers-Cookies-Query-Body#四、Query 参数详解]]）。
+
 ```javascript
 const crypto = require('crypto');
 
-// 生成 API Token
-const generateApiToken = () => {
-  return crypto.randomBytes(32).toString('hex');
-};
+// 生成带前缀的高熵 API Key，并只返回哈希入库
+function createApiKey() {
+  const raw = `sk_live_${crypto.randomBytes(32).toString('base64url')}`;
+  const hash = crypto.createHash('sha256').update(raw).digest('hex');
+  return { plainKeyOnce: raw, storedHash: hash };
+}
 
-// 存储到数据库
-const apiToken = generateApiToken();
-// 示例: a3f8d9e2b1c4567890abcdef12345678...
-
-// 使用 API Token
-app.get('/api/data', (req, res) => {
-  const apiKey = req.headers['x-api-key'];
-  
-  // 在数据库中验证
-  if (apiKey === 'a3f8d9e2b1c4567890abcdef12345678...') {
-    res.json({ data: 'Protected data' });
-  } else {
-    res.status(401).json({ error: 'Invalid API key' });
-  }
-});
-```
-
-**使用示例：**
-```bash
-# cURL 请求
-curl -H "X-API-Key: a3f8d9e2b1c4567890abcdef12345678..." \
-  https://api.example.com/data
-
-# JavaScript
-fetch('https://api.example.com/data', {
-  headers: {
-    'X-API-Key': 'a3f8d9e2b1c4567890abcdef12345678...'
-  }
-});
-```
-
----
-
-### 5. **CSRF Token（跨站请求伪造防护）**
-
-防止恶意网站代表用户执行操作。
-
-**实现：**
-```javascript
-const csrf = require('csurf');
-const express = require('express');
-const app = express();
-
-// 启用 CSRF 保护
-const csrfProtection = csrf({ cookie: true });
-
-// 渲染表单时生成 CSRF token
-app.get('/form', csrfProtection, (req, res) => {
-  res.render('form', { csrfToken: req.csrfToken() });
-});
-
-// 提交表单时验证
-app.post('/submit', csrfProtection, (req, res) => {
-  // CSRF token 自动验证
-  res.send('表单提交成功');
-});
-```
-
-**HTML 表单：**
-```html
-<form method="POST" action="/submit">
-  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-  <input type="text" name="data">
-  <button type="submit">提交</button>
-</form>
-```
-
----
-
-## 三、Token vs Session 对比
-
-| 特性        | Token（令牌）                | Session（会话）   |
-| --------- | ------------------------ | ------------- |
-| **存储位置**  | 客户端（LocalStorage/Cookie） | 服务端（内存/数据库）   |
-| **可扩展性**  | ⭐⭐⭐⭐⭐ 优秀（无状态）            | ⭐⭐ 较差（需要共享状态） |
-| **安全性**   | ⭐⭐⭐ 中等（需防 XSS）           | ⭐⭐⭐⭐ 较好       |
-| **跨域支持**  | ⭐⭐⭐⭐⭐ 优秀                 | ⭐⭐ 有限制        |
-| **服务器负载** | ⭐⭐⭐⭐⭐ 低（无状态）             | ⭐⭐ 高（需存储）     |
-| **移动端友好** | ⭐⭐⭐⭐⭐ 优秀                 | ⭐⭐⭐ 一般        |
-| **撤销能力**  | ⭐⭐ 困难（需黑名单）              | ⭐⭐⭐⭐⭐ 容易      |
-
-**工作流程对比：**
-
-```
-🎫 Token 认证流程：
-1. 用户登录 → 服务器生成 Token → 返回给客户端
-2. 客户端存储 Token（LocalStorage）
-3. 每次请求携带 Token（Header: Authorization: Bearer xxx）
-4. 服务器验证 Token 签名 → 解析用户信息 → 处理请求
-
-📝 Session 认证流程：
-1. 用户登录 → 服务器创建 Session → 返回 Session ID（Cookie）
-2. 客户端自动存储 Session ID（Cookie）
-3. 每次请求自动携带 Cookie
-4. 服务器查找 Session → 获取用户信息 → 处理请求
-```
-
----
-
-## 四、Token 安全最佳实践
-
-### 1. **存储安全**
-
-```javascript
-// ❌ 不安全 - 容易受 XSS 攻击
-localStorage.setItem('token', token);
-
-// ✅ 更安全 - HttpOnly Cookie
-res.cookie('token', token, {
-  httpOnly: true,   // 防止 JavaScript 访问
-  secure: true,     // 只在 HTTPS 传输
-  sameSite: 'strict', // 防止 CSRF
-  maxAge: 24 * 60 * 60 * 1000 // 24小时
-});
-
-// ✅ 最安全 - HttpOnly Cookie + 刷新机制
-// Access Token 存 Memory（短期）
-// Refresh Token 存 HttpOnly Cookie（长期）
-```
-
-### 2. **传输安全**
-
-```javascript
-// ✅ 始终使用 HTTPS
-// ✅ 在 Header 中传输，不要在 URL
-const headers = {
-  'Authorization': `Bearer ${token}`
-};
-
-// ❌ 不要这样做
-const url = `https://api.example.com/data?token=${token}`;
-```
-
-### 3. **Token 过期和刷新**
-
-```javascript
-// ✅ 设置合理的过期时间
-const accessToken = jwt.sign(payload, secret, { expiresIn: '15m' });
-const refreshToken = jwt.sign(payload, secret, { expiresIn: '7d' });
-
-// ✅ 实现 Token 刷新机制
-// ✅ 使用黑名单机制撤销 Token（Redis）
-```
-
-### 4. **防止 Token 泄露**
-
-```javascript
-// ✅ 限制 Token 范围（Scope）
-const token = jwt.sign({
-  sub: userId,
-  scope: 'read:profile write:posts'  // 最小权限原则
-}, secret);
-
-// ✅ 绑定 IP 或设备（可选）
-const token = jwt.sign({
-  sub: userId,
-  ip: req.ip,
-  device: req.headers['user-agent']
-}, secret);
-
-// ✅ 监控异常活动
-if (decoded.ip !== req.ip) {
-  // 记录可疑活动，要求重新认证
+// 恒定时间校验 API Key
+function verifyApiKey(incomingKey, storedHashHex) {
+  const incomingHash = crypto.createHash('sha256').update(incomingKey).digest();
+  const storedHash = Buffer.from(storedHashHex, 'hex');
+  if (incomingHash.length !== storedHash.length) return false;
+  return crypto.timingSafeEqual(incomingHash, storedHash);
 }
 ```
 
 ---
 
-## 五、实际应用场景
+### 5. CSRF Token（跨站请求伪造防护）
 
-### 1. **单页应用（SPA）认证**
+当 Web 应用使用 **Cookie** 维持登录态时，浏览器在跨站请求中会自动附带目标域 Cookie，攻击者可诱导用户点击隐藏表单执行转账/改密等写操作。
 
-```javascript
-// React 示例
-import React, { createContext, useState, useContext } from 'react';
-
-const AuthContext = createContext();
-
-export const AuthProvider = ({ children }) => {
-  const [token, setToken] = useState(localStorage.getItem('token'));
-  
-  const login = async (username, password) => {
-    const response = await fetch('/api/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password })
-    });
-    
-    const data = await response.json();
-    setToken(data.token);
-    localStorage.setItem('token', data.token);
-  };
-  
-  const logout = () => {
-    setToken(null);
-    localStorage.removeItem('token');
-  };
-  
-  const fetchWithAuth = async (url, options = {}) => {
-    return fetch(url, {
-      ...options,
-      headers: {
-        ...options.headers,
-        'Authorization': `Bearer ${token}`
-      }
-    });
-  };
-  
-  return (
-    <AuthContext.Provider value={{ token, login, logout, fetchWithAuth }}>
-      {children}
-    </AuthContext.Provider>
-  );
-};
-
-export const useAuth = () => useContext(AuthContext);
-
-// 使用
-function ProfilePage() {
-  const { fetchWithAuth } = useAuth();
-  const [profile, setProfile] = useState(null);
-  
-  useEffect(() => {
-    fetchWithAuth('/api/profile')
-      .then(res => res.json())
-      .then(data => setProfile(data));
-  }, []);
-  
-  return <div>{profile?.name}</div>;
-}
-```
-
-### 2. **微服务间认证**
-
-```javascript
-// Service A 调用 Service B
-const axios = require('axios');
-
-const serviceToken = jwt.sign({
-  service: 'service-a',
-  scope: 'service:read service:write'
-}, 'service-secret', { expiresIn: '1h' });
-
-const response = await axios.get('http://service-b/api/data', {
-  headers: {
-    'Authorization': `Bearer ${serviceToken}`
-  }
-});
-```
-
-### 3. **移动应用认证**
-
-```swift
-// iOS Swift 示例
-class AuthManager {
-    static let shared = AuthManager()
-    
-    func login(username: String, password: String, completion: @escaping (Result<String, Error>) -> Void) {
-        let url = URL(string: "https://api.example.com/login")!
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        
-        let body = ["username": username, "password": password]
-        request.httpBody = try? JSONSerialization.data(withJSONObject: body)
-        
-        URLSession.shared.dataTask(with: request) { data, response, error in
-            guard let data = data else { return }
-            
-            if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-               let token = json["token"] as? String {
-                // 保存到 Keychain
-                KeychainHelper.save(token: token)
-                completion(.success(token))
-            }
-        }.resume()
-    }
-    
-    func makeAuthenticatedRequest(url: URL, completion: @escaping (Data?) -> Void) {
-        guard let token = KeychainHelper.getToken() else { return }
-        
-        var request = URLRequest(url: url)
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        
-        URLSession.shared.dataTask(with: request) { data, response, error in
-            completion(data)
-        }.resume()
-    }
-}
-```
+#### 三层现代防护体系
+1. **Cookie 属性基线**：为会话 Cookie 设置 **`SameSite=Lax`** 或 **`SameSite=Strict`**（详见 [[04-HTTP报文要素-Headers-Cookies-Query-Body#Cookie 核心属性与安全防线]]），已能拦截绝大多数跨站 POST 攻击。
+2. **CSRF Token（深度防御）**：
+   - **Synchronizer Token Pattern**（服务端 Session 存随机 Token，表单/AJAX 通过自定义头 `X-CSRF-Token` 回传比对）；
+   - **Double Submit Cookie**（无状态 SPA 常用：下发一个 JS 可读的 `csrf_token` Cookie，前端读取后写入自定义请求头 `X-CSRF-Token`，服务端核验头与 Cookie 一致；因同源策略限制，恶意第三方站点无法读取该 Cookie）。
+   - *注：旧教程常用的 Node.js `csurf` 中间件已正式废弃（Archived），现代工程可选用 `csrf-csrf`（Double Submit）或框架内置 CSRF 防护（Django / Spring Security / Rails）。*
+3. **Origin / Referer 校验**：对写操作（POST/PUT/PATCH/DELETE）校验请求头 `Origin` 属于本站白名单。
 
 ---
 
-## 六、常见问题
+## 三、Token vs Session 架构选型对比
 
-### Q1: Token 被盗怎么办？
+| 维度 | 无状态 JWT Token | 有状态 Session (Cookie + Redis) |
+| :--- | :--- | :--- |
+| **状态存储位置** | 客户端承载声明（签名防篡改） | 服务端（Redis 集群 / 数据库） |
+| **水平扩展性** | ⭐⭐⭐⭐⭐ 无需中心查库（配合 JWKS） | ⭐⭐⭐⭐ 需共享 Redis（现代工程已非常成熟） |
+| **即时强制踢人 / 撤销** | ⭐⭐ 较困难（需引入 `jti` 黑名单或版本号，退化为半有状态） | ⭐⭐⭐⭐⭐ **删除 Redis Key 即刻全网失效** |
+| **跨端 / 跨域支持** | ⭐⭐⭐⭐⭐ Web / iOS / Android / 小程序 / 微服务通吃 | ⭐⭐ 强依赖浏览器 Cookie 与同源/CORS 配置 |
+| **安全攻防侧重** | 防 XSS 窃取（忌明文存 `localStorage`）、防算法篡改 | 防 CSRF（`SameSite` + CSRF Token）、防会话固定 |
+| **报文体积** | 较大（几百字节至数 KB，每次请求随头发送） | 极小（仅一个 32 字节 Session ID） |
 
-```javascript
-// 解决方案：
-// 1. 使用短期 Token
-// 2. 实现 Token 黑名单（Redis）
-const redis = require('redis');
-const client = redis.createClient();
-
-// 撤销 Token
-const revokeToken = async (token) => {
-  const decoded = jwt.decode(token);
-  const expiresIn = decoded.exp - Math.floor(Date.now() / 1000);
-  await client.setex(`blacklist:${token}`, expiresIn, 'revoked');
-};
-
-// 验证时检查黑名单
-const isTokenRevoked = async (token) => {
-  return await client.exists(`blacklist:${token}`);
-};
-```
-
-### Q2: 如何实现"记住我"功能？
-
-```javascript
-// 使用 Refresh Token
-app.post('/login', (req, res) => {
-  const { username, password, rememberMe } = req.body;
-  
-  const accessToken = jwt.sign({ sub: username }, 'secret', { expiresIn: '15m' });
-  
-  const refreshToken = jwt.sign({ sub: username }, 'refresh-secret', {
-    expiresIn: rememberMe ? '30d' : '7d'
-  });
-  
-  res.json({ accessToken, refreshToken });
-});
-```
-
-### Q3: 如何处理多设备登录？
-
-```javascript
-// 方案1: 允许多设备，每个设备独立 Token
-// 方案2: 限制设备数量
-const userSessions = new Map(); // userId -> [token1, token2, ...]
-
-const addSession = (userId, token) => {
-  const sessions = userSessions.get(userId) || [];
-  if (sessions.length >= 3) {
-    sessions.shift(); // 移除最老的会话
-  }
-  sessions.push(token);
-  userSessions.set(userId, sessions);
-};
-```
+> [!tip] 现代架构折中最佳实践（BFF / 混合方案）
+> - **浏览器 Web（同域 / BFF 架构）**：Access Token 存 **JS 内存**（防持久化 XSS），Refresh Token 存 **`HttpOnly + Secure + SameSite=Lax` Cookie**；或直接使用 **BFF + Redis Session Cookie**。
+> - **移动端 App（iOS / Android）**：Access Token + Refresh Token 存入系统安全存储（**iOS Keychain** / **Android Keystore + EncryptedSharedPreferences**），通信走 `Authorization: Bearer` + HTTPS（[[SSL]]）。
+> - **微服务内部**：API 网关统一校验外部凭证，转换为短期、最小权限的内部非对称 JWT（或结合 **mTLS**，见 [[SSL#3. mTLS（双向认证，Mutual TLS）]]）透传下游。
 
 ---
 
-	
+## 四、高频实战问题与解决方案
+
+### Q1：JWT 签发后，用户改密或被封号怎么立即撤销？
+无状态 JWT 在 `exp` 到期前天然有效，生产中通常组合使用三种轻量机制：
+1. **短过期时间**：把 Access Token `exp` 压到 **5–15 分钟**，将风险窗口最小化。
+2. **基于 `jti` 的 Redis 黑名单**（仅存唯一 ID 而非整串长 JWT，TTL 设为剩余有效期）：
+   ```javascript
+   // 仅记录 jti，节省内存且自动过期清理
+   const revokeToken = async (decoded) => {
+     const ttl = decoded.exp - Math.floor(Date.now() / 1000);
+     if (ttl > 0) {
+       await redis.set(`revoked:jti:${decoded.jti}`, '1', { EX: ttl });
+     }
+   };
+   ```
+3. **用户级版本号 / 改密时间戳**：Redis 缓存 `user:{id}:valid_after`（用户修改密码或点击“全部设备下线”时更新为当前时间戳），验签时若 `decoded.iat < valid_after` 直接拒绝！
+
+### Q2：如何实现“记住我”与多设备并发登录管控？
+- **“记住我”**：控制 **Refresh Token** 的 TTL（如勾选 30 天、未勾选会话 Cookie 或 1 天），**切勿**把 Access Token 设为 30 天！
+- **多设备管控**：为每台设备签发独立的 **Token Family（`sid` / `device_id`）** 记录在 Redis Hash 中，既能展示“已登录设备列表”并支持单台踢出，也能在超过上限（如最多 3 台）时精准淘汰最早设备。
+
+---
+
+## 五、知识关联网络
+
+- **HTTP 承载与 Cookie 安全属性**：[[04-HTTP报文要素-Headers-Cookies-Query-Body]]
+- **401 vs 403 状态码规范**：[[05-HTTP状态码体系]]
+- **底层传输加密防窃听**：[[SSL]] | [[07-HTTPS-TLS与HTTP协议演进]]
+- **HS256 底层签名算法**：[[HMAC]]
+- **Base64URL 与字符编码基础**：[[编码基础知识]]
+- **API 知识库总览**：[[00-HesAPIResearch-总览MOC]]
