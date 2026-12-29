@@ -15,13 +15,25 @@ tags:
   - rfc7519
   - rfc6749
 status: completed
+module: About token
 rfc:
   - RFC 7519
   - RFC 6749
   - RFC 6750
   - RFC 7636
+  - RFC 8725
+  - RFC 9068
+  - RFC 9449
   - RFC 9700
 related:
+  - "[[00-Token知识体系MOC]]"
+  - "[[01-认证授权基础与令牌范式：Session、Opaque Token 与自包含令牌]]"
+  - "[[02-JWT与JOSE规范家族深度解析：JWS、JWE、JWK、JWKS与PASETO]]"
+  - "[[03-Refresh Token机制、无感续期、吊销体系与多端会话治理]]"
+  - "[[04-OAuth 2.0与OIDC协议深度剖析：授权流、PKCE、联邦登录与SSO]]"
+  - "[[05-API Key、请求签名（HMAC）、CSRF Token与机器间（M2M）认证]]"
+  - "[[06-Token安全攻防全景：经典漏洞解剖、渗透测试与防御清单]]"
+  - "[[07-生产级Token系统架构与工程实战（网关、微服务与调试排障）]]"
   - "[[00-HesAPIResearch-总览MOC]]"
   - "[[04-HTTP报文要素-Headers-Cookies-Query-Body]]"
   - "[[05-HTTP状态码体系]]"
@@ -30,15 +42,17 @@ related:
   - "[[HMAC]]"
   - "[[编码基础知识]]"
 created: 2026-03-01
-updated: 2026-12-19
+updated: 2026-12-30
 ---
 
 # Token 认证与授权体系深度详解
 
 > [!abstract] 核心概要
-> 在无状态的 HTTP 协议之上（见 [[02-HTTP请求与响应结构]]），**Token（令牌）** 是用于**身份认证（Authentication）、权限授权（Authorization）与防篡改数据传递**的核心凭证。本文系统梳理五大类 Token（JWT Access Token、Refresh Token、OAuth 2.0 / OIDC Token、API Key、CSRF Token）的协议结构、工程实现、常见安全攻击面（`alg: none`、算法混淆、重放与撤销难题）以及与 Session 的架构选型对比。
+> 在无状态的 HTTP 协议之上（见 [[02-HTTP请求与响应结构]]），**Token（令牌）** 是用于**身份认证（Authentication）、权限授权（Authorization）与防篡改数据传递**的核心凭证。本文作为 `About token` 模块的**全景速览总纲**，集中梳理五大类 Token（JWT Access Token、Refresh Token、OAuth 2.0 / OIDC Token、API Key、CSRF Token）的核心结构、代码模型、安全攻防与架构选型。
+>
+> **系统化深度精读入口**：请前往 [[00-Token知识体系MOC]]（涵盖 01–07 全套深度专题：JOSE/JWE/PASETO、JWKS 无停机轮换、多标签页续期与吊销体系、OAuth 2.0/OIDC/SSO、DPoP/mTLS、红蓝攻防清单与幻影令牌网关实战）。
 
-跨模块关联：[[00-HesAPIResearch-总览MOC]] | [[04-HTTP报文要素-Headers-Cookies-Query-Body]] | [[SSL]] | [[HMAC]]
+模块总览：[[00-Token知识体系MOC]] | 跨模块关联：[[00-HesAPIResearch-总览MOC]] | [[04-HTTP报文要素-Headers-Cookies-Query-Body]] | [[SSL]] | [[HMAC]]
 
 ---
 
@@ -391,8 +405,19 @@ function verifyApiKey(incomingKey, storedHashHex) {
 
 ---
 
-## 五、知识关联网络
+## 五、模块深入专题与知识关联网络
 
+### 本模块深度专题（01–07 完整体系）
+- **知识体系地图与学习路线**：[[00-Token知识体系MOC]]
+- **范式对比、客户端存储与 BFF 架构**：[[01-认证授权基础与令牌范式：Session、Opaque Token 与自包含令牌]]
+- **JWS / JWE / JWKS 轮换与 PASETO**：[[02-JWT与JOSE规范家族深度解析：JWS、JWE、JWK、JWKS与PASETO]]
+- **Refresh 轮换、多标签页并发锁、吊销与多端管控**：[[03-Refresh Token机制、无感续期、吊销体系与多端会话治理]]
+- **OAuth 2.0 + PKCE、OIDC ID Token 校验与 SSO/SLO**：[[04-OAuth 2.0与OIDC协议深度剖析：授权流、PKCE、联邦登录与SSO]]
+- **结构化 API Key、HMAC 请求签名、Signed CSRF 与 DPoP / mTLS**：[[05-API Key、请求签名（HMAC）、CSRF Token与机器间（M2M）认证]]
+- **红蓝安全攻防全景与上线前核查清单**：[[06-Token安全攻防全景：经典漏洞解剖、渗透测试与防御清单]]
+- **幻影令牌网关、多租户防膨胀与线上排障手册**：[[07-生产级Token系统架构与工程实战（网关、微服务与调试排障）]]
+
+### 跨模块底层关联
 - **HTTP 承载与 Cookie 安全属性**：[[04-HTTP报文要素-Headers-Cookies-Query-Body]]
 - **401 vs 403 状态码规范**：[[05-HTTP状态码体系]]
 - **底层传输加密防窃听**：[[SSL]] | [[07-HTTPS-TLS与HTTP协议演进]]
