@@ -195,6 +195,7 @@ def lint_vault(
     scopes: Optional[List[Path]] = None,
     only_migrated: bool = False,
     check_orphans: bool = True,
+    max_file_mb: float = 50.0,
 ) -> Tuple[List[Issue], Dict[str, int]]:
     issues: List[Issue] = []
 
@@ -285,6 +286,28 @@ def lint_vault(
             issues.append(
                 Issue("error", "path-naming", rel.as_posix(), f"文件名不符合纯英文小写 kebab-case: '{fp.name}'")
             )
+        if max_file_mb > 0:
+            size_mb = fp.stat().st_size / (1024 * 1024)
+            if size_mb > max_file_mb:
+                # Skip files already excluded via .gitignore (e.g. local-only reference PDFs)
+                is_ignored = (
+                    subprocess.run(
+                        ["git", "check-ignore", "-q", str(fp)],
+                        cwd=str(blog_dir.parent),
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                    ).returncode
+                    == 0
+                )
+                if not is_ignored:
+                    issues.append(
+                        Issue(
+                            "error",
+                            "oversized-file",
+                            rel.as_posix(),
+                            f"文件体积 {size_mb:.2f} MiB 超过上限 {max_file_mb:.0f} MiB，请移至 GitHub Release/外部存储或加入 .gitignore",
+                        )
+                    )
 
     # 3. Markdown Frontmatter & link checks
     referenced_assets: Set[Path] = set()
@@ -381,8 +404,9 @@ def lint_vault(
             for m in WIKILINK_RE.finditer(rel_item):
                 check_wikilink(m, in_fm=True)
 
-        # Standard Markdown links & images
-        for m in MD_LINK_RE.finditer(clean_for_links):
+        # Standard Markdown links & images (strip inline backtick examples like `![](...)`)
+        clean_no_inline_code = INLINE_CODE_RE.sub("", clean_for_links)
+        for m in MD_LINK_RE.finditer(clean_no_inline_code):
             is_img = m.group(1) == "!"
             href = m.group(2).strip()
             if href.startswith(("http://", "https://", "mailto:", "#", "file://", "obsidian://", "data:")):
@@ -398,7 +422,7 @@ def lint_vault(
                 issues.append(Issue("error", "missing-asset", rel.as_posix(), f"相对路径图片不存在: '{href}'"))
 
         # HTML <img src="..."> tags (common in Typora-authored notes)
-        for m in HTML_IMG_RE.finditer(clean_for_links):
+        for m in HTML_IMG_RE.finditer(clean_no_inline_code):
             href = m.group(1).strip()
             if href.startswith(("http://", "https://", "data:", "/")):
                 continue
@@ -508,6 +532,12 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         help="跳过孤立附件扫描。",
     )
     parser.add_argument(
+        "--max-file-mb",
+        type=float,
+        default=50.0,
+        help="单个非 vendor 文件允许的最大体积 MiB（默认 50.0，设为 0 禁用）。",
+    )
+    parser.add_argument(
         "--max-show",
         type=int,
         default=80,
@@ -559,6 +589,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         scopes=scopes or None,
         only_migrated=args.only_migrated,
         check_orphans=not args.no_orphans,
+        max_file_mb=args.max_file_mb,
     )
 
     if args.as_json:

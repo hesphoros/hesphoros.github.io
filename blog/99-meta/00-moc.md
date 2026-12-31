@@ -17,6 +17,7 @@ updated: 2026-12-31
 related:
   - "[[style-guide]]"
   - "[[adding-knowledge-guide]]"
+  - "[[rolling-maintenance-guide]]"
   - "[[migration-plan]]"
   - "[[note-template]]"
   - "[[moc-template]]"
@@ -34,7 +35,8 @@ related:
 | 文档                 | 用途说明                                                                                |
 | :----------------- | :---------------------------------------------------------------------------------- |
 | [[style-guide]]            | **知识库核心规范总则**：纯英文 `kebab-case` 目录树、文件/附件命名法则、Frontmatter Schema、Dataview 聚合与自动化门禁要求 |
-| [[adding-knowledge-guide]] | **新增知识库操作指南 (SOP)**：落盘决策树、领域归属速查、脚手架一键建档、7 步编写流程与 AI Skill 协作指南                    |
-| [[migration-plan]]         | **Issue #4 重构迁移方案**：现有 55 个 `blog/` 路径的全量映射表、四阶段安全迁移路线与防断链核查清单                      |
+| [[adding-knowledge-guide]]    | **新增知识库操作指南 (SOP)**：落盘决策树、领域归属速查、脚手架一键建档、7 步编写流程与 AI Skill 协作指南                    |
+| [[rolling-maintenance-guide]] | **资产瘦身与滚动维护指南**：`audit_assets.py` 容量审计、三级资产瘦身策略、GitHub Project #5 看板与双周维护 SOP |
+| [[migration-plan]]            | **Issue #4 重构迁移方案**：现有 55 个 `blog/` 路径的全量映射表、四阶段安全迁移路线与防断链核查清单                      |
 | [[note-template]]  | 标准知识笔记 Obsidian 模板（含完整 YAML Frontmatter 与结构骨架）                                      |
 | [[moc-template]]   | 标准专题 MOC 索引页模板（含 Mermaid 图谱与 Dataview 动态查询）                                         |

@@ -1,0 +1,52 @@
+name: 📚 New Knowledge Topic
+description: 规划并新建一套完整的知识专题（遵循纯英文 kebab-case 规范与 MOC 体系）
+title: "[Topic] "
+labels:
+  - knowledge/new-topic
+body:
+  - type: dropdown
+    id: domain
+    attributes:
+      label: 目标领域 (Domain)
+      options:
+        - 01-cs-fundamentals
+        - 02-languages
+        - 03-systems-and-os
+        - 04-networking-and-security
+        - 05-architecture-and-plugins
+        - 06-workflow-and-tools
+        - 07-study-and-exams
+        - 99-meta
+    validations:
+      required: true
+  - type: input
+    id: topic_slug
+    attributes:
+      label: 专题目录名 (纯英文小写 kebab-case)
+      placeholder: 例如 grpc-internals 或 ebpf-observability
+    validations:
+      required: true
+  - type: textarea
+    id: outline
+    attributes:
+      label: 章节拆分规划 (00-moc + 01..NN)
+      placeholder: |
+        - 00-moc.md: 专题总览
+        - 01-core-concepts.md: 核心概念与架构
+        - 02-deep-dive.md: 底层原理剖析
+        - 03-production-practice.md: 工程实战与排障
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: 官方文档 / RFC / 参考源码链接
+      placeholder: https://...
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 交付验收门禁
+      options:
+        - label: 使用 scaffold_topic.py 初始化并补全 00-moc.md 与中文 aliases
+        - label: 已登记至 blog/00-home-moc.md 并建立跨模块双向链接
+        - label: 已通过 python3 scripts/lint_vault.py --strict-warnings 与 python3 generate.py --dry-run

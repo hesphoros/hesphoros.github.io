@@ -1,0 +1,31 @@
+name: ✨ Upgrade Seed Topic (seed → completed)
+description: 将存量 seed 专题或散落笔记系统化重构升级为 completed 高质量文档
+title: "[Upgrade] "
+labels:
+  - knowledge/seed-upgrade
+body:
+  - type: input
+    id: target_path
+    attributes:
+      label: 目标专题路径
+      placeholder: 例如 blog/04-networking-and-security/muduo/
+    validations:
+      required: true
+  - type: textarea
+    id: goals
+    attributes:
+      label: 重构与补全目标
+      placeholder: |
+        - 梳理核心结构并补充 Mermaid 架构/时序图
+        - 补全标准 YAML Frontmatter（status: completed）与摘要 Callout
+        - 清理过时片段并补充可复现代码/排障案例
+    validations:
+      required: true
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 验收标准
+      options:
+        - label: 专题内所有目标文档 status 已升级为 completed
+        - label: 专题 00-moc.md 与 blog/00-home-moc.md 链接同步更新
+        - label: 已通过 python3 scripts/lint_vault.py --strict-warnings 与 python3 generate.py --dry-run

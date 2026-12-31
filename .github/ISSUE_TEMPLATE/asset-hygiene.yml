@@ -1,0 +1,34 @@
+name: 🧹 Asset Slimming & Repo Hygiene
+description: 追踪大体积 PDF / 第三方数据集外迁、孤立附件清理与仓库瘦身任务
+title: "[Assets] "
+labels:
+  - maintenance/assets
+body:
+  - type: textarea
+    id: targets
+    attributes:
+      label: 目标大文件或冗余目录（通过 python3 scripts/audit_assets.py 定位）
+      placeholder: |
+        - blog/07-study-and-exams/cet-4/vendor/english-vocabulary/ (~730 MiB)
+        - blog/02-languages/cpp/template-metaprogramming/assets/*.pdf (~34 MiB)
+    validations:
+      required: true
+  - type: dropdown
+    id: strategy
+    attributes:
+      label: 处置策略
+      options:
+        - 外迁至 GitHub Release 并在专题 resources.md 保留下载链接
+        - 外迁至网盘/外部图床并更新引用
+        - 直接清理冗余副本
+        - 配合 git filter-repo 清理历史对象瘦身 .git
+    validations:
+      required: true
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 安全验收
+      options:
+        - label: 外迁前已确认外部备份完整可访问
+        - label: 对应笔记内链接已更新，无失效引用
+        - label: 已通过 python3 scripts/lint_vault.py --strict-warnings
