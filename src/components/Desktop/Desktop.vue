@@ -227,6 +227,13 @@ export default {
       return ''
     }
   },
+  watch: {
+    '$route'() {
+      if (this.map && this.map.length > 0) {
+        this.deal_with_postfilename()
+      }
+    }
+  },
   methods: {
     // 壁纸切换方法
     nextWallpaper() {
@@ -331,7 +338,7 @@ export default {
       let digin = (dir) => {
         for (let item of dir) {
           if (item.children === undefined) {
-            if (item.name === target) {
+            if (item.path === target || item.name === target) {
               return item
             }
           } else {

@@ -33,6 +33,7 @@ blog/07-study-and-exams/cet-4/vendor/cet-skill/
 # generate.py generated artifacts (npm build copies these into docs/)
 public/desktop_*.json
 public/map.json
+public/blog-assets/
 
 # Vue CLI outputDir + full site bundle; CI builds and deploys via GitHub Pages
 /docs/

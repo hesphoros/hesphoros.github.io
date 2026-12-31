@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
-"""Static blog index and article JSON generator for hesphoros.github.io.
+"""Static blog index, Obsidian-to-Web Markdown transformer, and asset sync for hesphoros.github.io.
 
-Upgrades over legacy script:
+Capabilities:
   - Parses and strips YAML Frontmatter cleanly so markdown-it-vue does not render raw YAML.
   - Prefers Frontmatter `title` (falling back to first `# ` heading, then filename).
   - Extracts clean plain-text abstracts from `> [!abstract]` callouts or first prose paragraph.
-  - Skips hidden directories/files (`.obsidian`, `.git`, `.DS_Store`) and `99-meta/templates`.
+  - Transforms Obsidian syntax for web rendering (without modifying source files in `blog/`):
+      * `[[target|alias]]` -> clickable `#/desktop/post/<json_path>` deep links
+      * `![[image.png]]` & relative `![](assets/...)` / `<img src=...>` -> synced to `public/blog-assets/`
+      * `> [!abstract|tip|info|warning|danger|todo|note]` -> icon-badged Markdown blockquotes
+      * ` ```dataview ... ``` ` -> concise static web notice
+  - Skips hidden dirs (`.obsidian`, `.git`), `99-meta/templates`, and third-party `vendor/` subtrees.
   - Deterministic sorting (`order` frontmatter field, then alphabetical name).
-  - Works from any working directory and supports `--dry-run` / `--only-completed`.
+  - Supports `--dry-run`, `--keep-frontmatter`, `--raw-obsidian`, and `--only-completed`.
 """
 from __future__ import annotations
 
@@ -15,8 +20,11 @@ import argparse
 import json
 import os
 import re
+import shutil
+from collections import defaultdict
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+from urllib.parse import quote, unquote
 
 CODE_EXTENSIONS = {
     ".cc", ".cpp", ".cxx", ".c",
@@ -26,10 +34,37 @@ CODE_EXTENSIONS = {
     ".json", ".xml", ".yaml", ".yml", ".txt",
 }
 DRAWIO_EXTENSIONS = {".drawio", ".dio"}
+IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".ico"}
 PROTECT_FILES = {"ICON.ico", "index.html", "musics.json", "musiccovers"}
 IGNORED_NAMES = {".obsidian", ".git", ".trash", ".DS_Store", ".gitkeep", "node_modules"}
-WIKILINK_RE = re.compile(r"\[\[([^\]|]+)(?:\|([^\]]+))?\]\]")
+ASSETS_OUT_DIRNAME = "blog-assets"
+
+FENCE_RE = re.compile(r"(```[\s\S]*?```|~~~[\s\S]*?~~~)")
+DATAVIEW_BLOCK_RE = re.compile(r"```dataview\b[\s\S]*?```", re.IGNORECASE)
+WIKILINK_RE = re.compile(r"(!?)\[\[([^\]|#\\]+?)(?:#([^\]|\\]+?))?(?:\\?\|([^\]]+))?\]\]")
 MD_INLINE_LINK_RE = re.compile(r"\[([^\]]+)\]\([^)]+\)")
+MD_IMG_RE = re.compile(r"(!\[[^\]]*\]\()([^)\s]+)(\s+\"[^\"]*\")?(\))")
+HTML_IMG_RE = re.compile(r'(<img\b[^>]*?\bsrc=["\'])([^"\']+)(["\'])', re.IGNORECASE)
+CALLOUT_HEADER_RE = re.compile(r"^(\s*>\s*)\[!([A-Za-z0-9_-]+)\][+-]?\s*(.*)$")
+
+CALLOUT_BADGES = {
+    "abstract": ("📌", "核心概要"),
+    "summary": ("📌", "摘要"),
+    "tldr": ("📌", "要点总结"),
+    "tip": ("💡", "提示"),
+    "hint": ("💡", "提示"),
+    "info": ("ℹ️", "说明"),
+    "note": ("📝", "备注"),
+    "important": ("❗", "重要"),
+    "warning": ("⚠️", "注意"),
+    "caution": ("⚠️", "谨慎"),
+    "danger": ("🚨", "危险警告"),
+    "error": ("🚨", "错误警示"),
+    "bug": ("🐛", "缺陷提醒"),
+    "todo": ("☑️", "待办"),
+    "example": ("🧪", "示例"),
+    "question": ("❓", "思考"),
+}
 
 
 def determine_markdown_file(file_name: str) -> bool:
@@ -53,9 +88,7 @@ def get_modify_time(file_path: Path) -> int:
 
 
 def sanitize_slug(name: str) -> str:
-    """Normalize a path segment into a safe JSON filename component."""
-    cleaned = re.sub(r"\s+", "_", name.strip())
-    return cleaned
+    return re.sub(r"\s+", "_", name.strip())
 
 
 def parse_frontmatter(content: str) -> Tuple[Dict[str, Any], str]:
@@ -108,8 +141,7 @@ def parse_frontmatter(content: str) -> Tuple[Dict[str, Any], str]:
 
 
 def clean_markdown_inline(text: str) -> str:
-    """Strip common Markdown / Obsidian inline syntax for crisp card abstracts."""
-    text = WIKILINK_RE.sub(lambda m: m.group(2) or m.group(1).split("/")[-1], text)
+    text = WIKILINK_RE.sub(lambda m: (m.group(4) or m.group(2).split("/")[-1]).strip(), text)
     text = MD_INLINE_LINK_RE.sub(r"\1", text)
     text = text.replace("**", "").replace("__", "").replace("`", "")
     return re.sub(r"\s+", " ", text).strip()
@@ -123,7 +155,6 @@ def truncate_abstract(text: str, max_len: int = 120) -> str:
 
 
 def extract_title_and_abstract(file_path: Path, meta: Dict[str, Any], body: str) -> Tuple[str, str]:
-    """Extract clean title and abstract from Frontmatter + Markdown body."""
     title = str(meta.get("title", "")).strip()
     abstract = str(meta.get("abstract", "")).strip()
 
@@ -160,7 +191,6 @@ def extract_title_and_abstract(file_path: Path, meta: Dict[str, Any], body: str)
                     break
                 in_abstract_callout = False
 
-            # Fallback: first meaningful prose line
             if not stripped:
                 continue
             if stripped.startswith(("#", "---", "***", "|", ">", "!", "```", "所属模块：", "模块总览：", "跨模块关联：")):
@@ -179,7 +209,6 @@ def extract_title_and_abstract(file_path: Path, meta: Dict[str, Any], body: str)
 
 
 def parse_order(meta: Dict[str, Any]) -> Tuple[int, int]:
-    """Return sort key (has_order_flag, order_int) so ordered items sort first."""
     raw = meta.get("order")
     if raw is not None:
         try:
@@ -193,10 +222,186 @@ def should_skip_dir(dir_path: Path, blog_root: Path) -> bool:
     name = dir_path.name
     if name in IGNORED_NAMES or name.startswith("."):
         return True
+    if name == "vendor":
+        return True
     rel_parts = dir_path.relative_to(blog_root).parts
     if len(rel_parts) >= 2 and rel_parts[0] == "99-meta" and rel_parts[1] == "templates":
         return True
     return False
+
+
+def compute_json_name(md_path: Path, blog_root: Path, root_header: str = "desktop") -> str:
+    rel_parts = md_path.relative_to(blog_root).parts
+    prefix_parts = [root_header] + [sanitize_slug(p) for p in rel_parts[:-1]]
+    return f"{'_'.join(prefix_parts)}_{sanitize_slug(md_path.stem)}.json"
+
+
+class VaultWebIndex:
+    """Lookup index enabling Obsidian wikilinks and local assets to render cleanly on the web."""
+
+    def __init__(self, blog_root: Path, copy_target: Path, dry_run: bool) -> None:
+        self.blog_root = blog_root
+        self.copy_target = copy_target
+        self.dry_run = dry_run
+        self.by_rel_no_ext: Dict[str, Tuple[Path, str, str]] = {}
+        self.by_stem: Dict[str, List[Tuple[Path, str, str]]] = defaultdict(list)
+        self.by_alias: Dict[str, List[Tuple[Path, str, str]]] = defaultdict(list)
+        self.assets_by_name: Dict[str, List[Path]] = defaultdict(list)
+        self.copied_assets: Set[Path] = set()
+        self._build()
+
+    def _build(self) -> None:
+        for root, dirs, files in os.walk(self.blog_root):
+            root_p = Path(root)
+            dirs[:] = sorted(d for d in dirs if not should_skip_dir(root_p / d, self.blog_root))
+            for fname in sorted(files):
+                if fname in IGNORED_NAMES or fname.startswith("."):
+                    continue
+                fp = root_p / fname
+                suffix = fp.suffix.lower()
+                if suffix in IMAGE_EXTENSIONS:
+                    self.assets_by_name[fname].append(fp)
+                elif suffix == ".md":
+                    rel_no_ext = fp.relative_to(self.blog_root).with_suffix("").as_posix()
+                    json_name = compute_json_name(fp, self.blog_root)
+                    try:
+                        raw = fp.read_text(encoding="utf-8", errors="replace")
+                        meta, body = parse_frontmatter(raw)
+                        title, _ = extract_title_and_abstract(fp, meta, body)
+                    except Exception:
+                        meta, title = {}, fp.stem
+                    record = (fp, json_name, title or fp.stem)
+                    self.by_rel_no_ext[rel_no_ext] = record
+                    self.by_stem[fp.stem].append(record)
+                    aliases = meta.get("aliases")
+                    if isinstance(aliases, list):
+                        for alias in aliases:
+                            if isinstance(alias, str) and alias.strip():
+                                self.by_alias[alias.strip()].append(record)
+
+    def resolve_note(self, source_md: Path, raw_target: str) -> Optional[Tuple[Path, str, str]]:
+        key = raw_target[:-3] if raw_target.endswith(".md") else raw_target
+        if key in self.by_rel_no_ext:
+            return self.by_rel_no_ext[key]
+        rel_sibling = source_md.parent / f"{key}.md"
+        if rel_sibling.exists():
+            sib_key = rel_sibling.resolve().relative_to(self.blog_root).with_suffix("").as_posix()
+            if sib_key in self.by_rel_no_ext:
+                return self.by_rel_no_ext[sib_key]
+        if key in self.by_stem:
+            matches = self.by_stem[key]
+            same_dir = [m for m in matches if m[0].parent == source_md.parent]
+            if len(same_dir) == 1:
+                return same_dir[0]
+            if len(matches) == 1:
+                return matches[0]
+        if key in self.by_alias and len(self.by_alias[key]) == 1:
+            return self.by_alias[key][0]
+        return None
+
+    def stage_asset(self, asset_abs: Path) -> str:
+        rel_posix = asset_abs.resolve().relative_to(self.blog_root).as_posix()
+        if asset_abs.resolve() not in self.copied_assets:
+            self.copied_assets.add(asset_abs.resolve())
+            if not self.dry_run:
+                dst = self.copy_target / ASSETS_OUT_DIRNAME / rel_posix
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(asset_abs, dst)
+        encoded = "/".join(quote(part) for part in rel_posix.split("/"))
+        return f"./{ASSETS_OUT_DIRNAME}/{encoded}"
+
+
+def transform_obsidian_for_web(body: str, md_path: Path, web_index: VaultWebIndex) -> str:
+    """Convert Obsidian-specific Markdown into clean web-ready Markdown for markdown-it-vue."""
+
+    def replace_callouts(segment: str) -> str:
+        out_lines: List[str] = []
+        for line in segment.splitlines():
+            m = CALLOUT_HEADER_RE.match(line)
+            if m:
+                prefix, kind, custom_title = m.group(1), m.group(2).lower(), m.group(3).strip()
+                icon, default_title = CALLOUT_BADGES.get(kind, ("📌", kind.capitalize()))
+                heading = custom_title or default_title
+                out_lines.append(f"{prefix}**{icon} {heading}**")
+                out_lines.append(f"{prefix.rstrip()}")
+            else:
+                out_lines.append(line)
+        return "\n".join(out_lines)
+
+    def replace_wikilinks(segment: str) -> str:
+        # Protect inline code spans that wrap example wikilinks like `[[example]]`
+        tokens = re.split(r"(`[^`\n]+`)", segment)
+
+        def repl_wl(m: re.Match) -> str:
+            is_embed = m.group(1) == "!"
+            raw_target = (m.group(2) or "").strip()
+            anchor = (m.group(3) or "").strip()
+            alias = (m.group(4) or "").strip()
+
+            if is_embed and Path(raw_target).suffix.lower() in IMAGE_EXTENSIONS:
+                candidates = [md_path.parent / raw_target, web_index.blog_root / raw_target] + web_index.assets_by_name.get(
+                    Path(raw_target).name, []
+                )
+                found = next((c.resolve() for c in candidates if c.exists()), None)
+                if found and web_index.blog_root in found.parents:
+                    web_url = web_index.stage_asset(found)
+                    alt = alias or found.stem
+                    return f"![{alt}]({web_url})"
+                return m.group(0)
+
+            resolved = web_index.resolve_note(md_path, raw_target)
+            if resolved:
+                _, json_name, note_title = resolved
+                label = alias or (f"{note_title} ({anchor})" if anchor else note_title)
+                return f"[{label}](#/desktop/post/{quote(json_name)})"
+
+            label = alias or raw_target.split("/")[-1]
+            return f"**{label}**"
+
+        for idx in range(0, len(tokens), 2):
+            tokens[idx] = WIKILINK_RE.sub(repl_wl, tokens[idx])
+        return "".join(tokens)
+
+    def replace_local_images(segment: str) -> str:
+        def repl_md_img(m: re.Match) -> str:
+            prefix, href, title_part, suffix = m.group(1), m.group(2), m.group(3) or "", m.group(4)
+            if href.startswith(("http://", "https://", "data:", "/", "./blog-assets/")):
+                return m.group(0)
+            clean_href = unquote(href.split("#", 1)[0]).replace("\\", "/")
+            candidate = (md_path.parent / clean_href).resolve()
+            if candidate.is_file() and web_index.blog_root in candidate.parents:
+                return f"{prefix}{web_index.stage_asset(candidate)}{title_part}{suffix}"
+            return m.group(0)
+
+        def repl_html_img(m: re.Match) -> str:
+            prefix, href, suffix = m.group(1), m.group(2), m.group(3)
+            if href.startswith(("http://", "https://", "data:", "/", "./blog-assets/")):
+                return m.group(0)
+            clean_href = unquote(href.split("#", 1)[0]).replace("\\", "/")
+            candidate = (md_path.parent / clean_href).resolve()
+            if candidate.is_file() and web_index.blog_root in candidate.parents:
+                return f"{prefix}{web_index.stage_asset(candidate)}{suffix}"
+            return m.group(0)
+
+        segment = MD_IMG_RE.sub(repl_md_img, segment)
+        segment = HTML_IMG_RE.sub(repl_html_img, segment)
+        return segment
+
+    # 1. Replace ```dataview``` blocks with a friendly web note before splitting generic code fences
+    transformed = DATAVIEW_BLOCK_RE.sub(
+        "> **📊 Obsidian Dataview 动态视图**\n>\n> 此区块在本地 Obsidian 中自动实时聚合笔记；在线网页版请直接通过上方静态索引表格浏览。",
+        body,
+    )
+
+    # 2. Split fenced code blocks so we never mutate code examples
+    parts = FENCE_RE.split(transformed)
+    for i in range(0, len(parts), 2):
+        seg = parts[i]
+        seg = replace_callouts(seg)
+        seg = replace_wikilinks(seg)
+        seg = replace_local_images(seg)
+        parts[i] = seg
+    return "".join(parts)
 
 
 def walk_blog(
@@ -205,9 +410,11 @@ def walk_blog(
     header: str,
     copy_target: Path,
     project_root: Path,
+    web_index: VaultWebIndex,
     *,
     dry_run: bool = False,
     keep_frontmatter: bool = False,
+    raw_obsidian: bool = False,
     only_completed: bool = False,
     stats: Optional[Dict[str, int]] = None,
 ) -> List[Dict[str, Any]]:
@@ -259,8 +466,10 @@ def walk_blog(
             order_key = parse_order(meta)
             entries.append(((order_key[0], order_key[1], file_name.lower()), entry))
 
+            rendered_body = body if raw_obsidian else transform_obsidian_for_web(body, file_path, web_index)
+            payload = raw_content if keep_frontmatter else rendered_body
+
             if not dry_run:
-                payload = raw_content if keep_frontmatter else body
                 output_target = copy_target / json_name
                 try:
                     output_target.write_text(json.dumps({"data": payload}, ensure_ascii=False), encoding="utf-8")
@@ -314,11 +523,16 @@ def walk_blog(
             f"{header}_{sanitize_slug(sub_dir.name)}",
             copy_target,
             project_root,
+            web_index,
             dry_run=dry_run,
             keep_frontmatter=keep_frontmatter,
+            raw_obsidian=raw_obsidian,
             only_completed=only_completed,
             stats=stats,
         )
+        # Skip empty asset-only directories in the desktop folder tree
+        if not child_nodes and sub_dir.name == "assets":
+            continue
         result.append(
             {
                 "name": sub_dir.name,
@@ -339,7 +553,9 @@ def clean_output_dir(copy_target: Path, dry_run: bool = False) -> int:
     if not copy_target.is_dir():
         return 0
     for item in copy_target.iterdir():
-        if item.is_file() and item.name not in PROTECT_FILES:
+        if item.name in PROTECT_FILES:
+            continue
+        if item.is_file():
             if not dry_run:
                 try:
                     item.unlink()
@@ -347,16 +563,21 @@ def clean_output_dir(copy_target: Path, dry_run: bool = False) -> int:
                     print(f"Error removing {item}: {exc}")
                     continue
             cleaned += 1
+        elif item.is_dir() and item.name == ASSETS_OUT_DIRNAME:
+            if not dry_run:
+                shutil.rmtree(item, ignore_errors=True)
+            cleaned += 1
     return cleaned
 
 
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     repo_root = Path(__file__).resolve().parent
-    parser = argparse.ArgumentParser(description="生成博客 public/map.json 与文章 JSON 缓存。")
+    parser = argparse.ArgumentParser(description="生成博客 public/map.json、文章 JSON 缓存与静态图片资源。")
     parser.add_argument("--blog-dir", default=str(repo_root / "blog"), help="Markdown 源目录，默认 <repo>/blog。")
     parser.add_argument("--output-dir", default=str(repo_root / "public"), help="输出目录，默认 <repo>/public。")
     parser.add_argument("--dry-run", action="store_true", help="仅模拟解析并打印统计，不写入/删除任何文件。")
     parser.add_argument("--keep-frontmatter", action="store_true", help="保留文章 JSON 中的原始 YAML Frontmatter。")
+    parser.add_argument("--raw-obsidian", action="store_true", help="禁用 Obsidian 双链/Callout/图片转换，输出原始正文。")
     parser.add_argument("--only-completed", action="store_true", help="仅导出 Frontmatter status=completed 的文章。")
     return parser.parse_args(argv)
 
@@ -369,8 +590,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     print("Starting generation script...")
     cleaned = clean_output_dir(copy_target, dry_run=args.dry_run)
-    print(f"{'[dry-run] Would clean' if args.dry_run else 'Cleaned'} {cleaned} files in {copy_target}")
+    print(f"{'[dry-run] Would clean' if args.dry_run else 'Cleaned'} {cleaned} items in {copy_target}")
 
+    web_index = VaultWebIndex(blog_root, copy_target, dry_run=args.dry_run)
     stats = {"markdown": 0, "drawio": 0, "code": 0, "dirs": 0}
     print(f"Walking {blog_root}...")
     root_struct = walk_blog(
@@ -379,8 +601,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         "desktop",
         copy_target,
         project_root,
+        web_index,
         dry_run=args.dry_run,
         keep_frontmatter=args.keep_frontmatter,
+        raw_obsidian=args.raw_obsidian,
         only_completed=args.only_completed,
         stats=stats,
     )
@@ -390,11 +614,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         map_path.write_text(json.dumps(root_struct, ensure_ascii=False), encoding="utf-8")
         print(f"Wrote {map_path}")
     else:
-        print("[dry-run] Skipped writing map.json and article JSON files.")
+        print("[dry-run] Skipped writing map.json, article JSON files, and blog-assets.")
 
     print(
         f"Generation complete! markdown={stats['markdown']} drawio={stats['drawio']} "
-        f"code={stats['code']} dirs={stats['dirs']}"
+        f"code={stats['code']} dirs={stats['dirs']} assets={len(web_index.copied_assets)}"
     )
     return 0
 
