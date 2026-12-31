@@ -2,7 +2,6 @@
 title: 03 - Git 分支同步与合并策略深度详解：Fetch、Pull、Merge、Rebase 与冲突解决
 aliases:
   - 03-Git分支同步与合并策略深度详解：Fetch、Pull、Merge、Rebase与冲突解决
-aliases:
   - Git分支同步详解
   - Git Merge与Rebase对比
   - Git冲突解决与Fork同步

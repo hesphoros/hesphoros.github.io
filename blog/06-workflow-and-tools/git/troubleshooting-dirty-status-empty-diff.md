@@ -2,7 +2,6 @@
 title: 排障复盘：git status 显示已修改但 git diff 为空
 aliases:
   - Git status 显示已修改但 git diff 为空
-aliases:
   - git status 误报修改
   - git update-index refresh 排障
 tags:

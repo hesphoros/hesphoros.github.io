@@ -2,7 +2,6 @@
 title: 07 - HTTPS、TLS、HTTP/2、HTTP/3 的基本原理
 aliases:
   - 07-HTTPS-TLS与HTTP协议演进
-aliases:
   - HTTPS TLS HTTP2 HTTP3
   - HTTPS与TLS原理
   - HTTP协议演进

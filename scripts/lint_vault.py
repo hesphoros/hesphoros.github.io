@@ -57,11 +57,11 @@ def strip_code(text: str) -> str:
     return text
 
 
-def parse_frontmatter(text: str) -> Tuple[Optional[Dict[str, object]], str]:
-    """Minimal zero-dependency YAML Frontmatter parser for standard scalar & list fields."""
+def parse_frontmatter(text: str) -> Tuple[Optional[Dict[str, object]], str, List[Tuple[str, str]]]:
+    """Minimal zero-dependency YAML Frontmatter parser with duplicate-key & syntax validation."""
     lines = text.splitlines()
     if not lines or lines[0].strip() != "---":
-        return None, text
+        return None, text, []
 
     end_idx = None
     for idx in range(1, len(lines)):
@@ -69,17 +69,22 @@ def parse_frontmatter(text: str) -> Tuple[Optional[Dict[str, object]], str]:
             end_idx = idx
             break
     if end_idx is None:
-        return None, text
+        return None, text, [("frontmatter-syntax", "YAML Frontmatter 缺少闭合的 '---'")]
 
     fm_lines = lines[1:end_idx]
     body = "\n".join(lines[end_idx + 1 :])
     data: Dict[str, object] = {}
+    fm_errors: List[Tuple[str, str]] = []
+    seen_keys: Dict[str, int] = {}
     current_key: Optional[str] = None
 
-    for raw in fm_lines:
+    for line_no, raw in enumerate(fm_lines, start=2):
         if not raw.strip() or raw.lstrip().startswith("#"):
             continue
-        if re.match(r"^\s+-\s+", raw) and current_key is not None:
+        if re.match(r"^\s+-\s+", raw):
+            if current_key is None:
+                fm_errors.append(("frontmatter-syntax", f"第 {line_no} 行列表项缺少所属键: {raw.strip()}"))
+                continue
             val = re.sub(r"^\s+-\s+", "", raw).strip().strip("\"'")
             existing = data.get(current_key)
             if isinstance(existing, list):
@@ -92,6 +97,12 @@ def parse_frontmatter(text: str) -> Tuple[Optional[Dict[str, object]], str]:
         if m:
             key = m.group(1).strip()
             val = m.group(2).strip()
+            if key in seen_keys:
+                fm_errors.append(
+                    ("frontmatter-duplicate-key", f"第 {line_no} 行存在重复 YAML 键 '{key}'（首次出现于第 {seen_keys[key]} 行）")
+                )
+            else:
+                seen_keys[key] = line_no
             # Strip trailing inline comment when outside quotes
             if val and not (val.startswith('"') or val.startswith("'")):
                 val = re.sub(r"\s+#.*$", "", val).strip()
@@ -106,8 +117,11 @@ def parse_frontmatter(text: str) -> Tuple[Optional[Dict[str, object]], str]:
                     data[key] = [x.strip().strip("\"'") for x in inner.split(",") if x.strip()]
             else:
                 data[key] = val.strip("\"'")
+            continue
 
-    return data, body
+        fm_errors.append(("frontmatter-syntax", f"第 {line_no} 行 YAML 语法非法: {raw.strip()[:80]}"))
+
+    return data, body, fm_errors
 
 
 def normalize_heading(heading: str) -> str:
@@ -211,6 +225,7 @@ def lint_vault(
     by_filename: Dict[str, List[Path]] = defaultdict(list)
     headings_cache: Dict[Path, Set[str]] = {}
     fm_cache: Dict[Path, Optional[Dict[str, object]]] = {}
+    fm_errors_cache: Dict[Path, List[Tuple[str, str]]] = {}
     body_cache: Dict[Path, str] = {}
 
     for fp in all_files:
@@ -226,8 +241,9 @@ def lint_vault(
         except Exception as exc:
             issues.append(Issue("error", "read-error", rel.as_posix(), f"无法读取文件: {exc}"))
             continue
-        fm, body = parse_frontmatter(content)
+        fm, body, fm_errs = parse_frontmatter(content)
         fm_cache[md] = fm
+        fm_errors_cache[md] = fm_errs
         body_cache[md] = body
         headings_cache[md] = extract_headings(body)
         if fm and isinstance(fm.get("aliases"), list):
@@ -391,6 +407,9 @@ def lint_vault(
         if fm is None:
             issues.append(Issue("error", "missing-frontmatter", rel.as_posix(), "缺少标准 YAML Frontmatter"))
             continue
+
+        for err_rule, err_msg in fm_errors_cache.get(md, []):
+            issues.append(Issue("error", err_rule, rel.as_posix(), err_msg))
 
         for req in REQUIRED_FM_FIELDS:
             val = fm.get(req)

@@ -2,7 +2,6 @@
 title: 03 - Refresh Token 机制、无感续期、吊销体系与多端会话治理
 aliases:
   - 03-Refresh Token机制、无感续期、吊销体系与多端会话治理
-aliases:
   - Refresh Token轮换与复用检测
   - 无感刷新与单飞队列
   - JWT撤销与黑名单方案

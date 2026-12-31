@@ -2,7 +2,6 @@
 title: 04 - 项目洞察（Insights）、敏捷度量与个人/团队实战蓝图
 aliases:
   - 04-项目洞察（Insights）、敏捷度量与个人-团队实战蓝图
-aliases:
   - GitHub Projects Insights图表
   - GitHub Projects燃起图Burn-up
   - GitHub Projects实战模板与蓝图

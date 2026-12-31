@@ -2,7 +2,6 @@
 title: HesAPIResearch 知识库总览 (MOC)
 aliases:
   - 00-HesAPIResearch-总览MOC
-aliases:
   - HesAPIResearch MOC
   - API研究总览
 tags:

@@ -2,7 +2,6 @@
 title: 07 - 工程实战解剖：HesDelta 跨平台 C++23 二进制差分引擎深度详解
 aliases:
   - 07-工程实战解剖：HesDelta 跨平台 C++23 二进制差分引擎深度详解
-aliases:
   - HesDelta详解
   - HesDelta架构与源码剖析
   - HesDelta二进制差分与目录拆分

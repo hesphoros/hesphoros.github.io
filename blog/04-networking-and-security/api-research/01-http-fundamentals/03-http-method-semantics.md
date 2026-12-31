@@ -2,7 +2,6 @@
 title: 03 - HTTP 方法语义：GET、POST、PUT、PATCH、DELETE
 aliases:
   - 03-HTTP方法语义-GET-POST-PUT-PATCH-DELETE
-aliases:
   - HTTP方法语义
   - GET POST PUT PATCH DELETE
   - HTTP Methods

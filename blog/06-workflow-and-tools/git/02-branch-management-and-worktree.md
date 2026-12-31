@@ -2,7 +2,6 @@
 title: 02 - Git 分支管理全指南：创建、切换、跟踪、清理与 Worktree
 aliases:
   - 02-Git分支管理全指南：创建、切换、跟踪、清理与Worktree
-aliases:
   - Git分支管理详解
   - Git Branch与Worktree指南
   - Git远程跟踪分支管理

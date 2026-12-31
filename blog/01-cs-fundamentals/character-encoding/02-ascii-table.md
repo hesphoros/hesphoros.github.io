@@ -2,7 +2,6 @@
 title: ASCII Table（完整对照表与协议控制字符速查）
 aliases:
   - ASCII Table
-aliases:
   - ASCII码表
   - ASCII对照表
 tags:

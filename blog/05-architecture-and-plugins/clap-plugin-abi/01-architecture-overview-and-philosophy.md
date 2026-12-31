@@ -2,7 +2,6 @@
 title: 01 - CLAP 架构总览与设计哲学：为什么需要新一代音频插件 ABI
 aliases:
   - 01-CLAP架构总览与设计哲学：为什么需要新一代音频插件ABI
-aliases:
   - CLAP架构总览
   - CLAP设计哲学
   - CLAP vs VST3 vs AU

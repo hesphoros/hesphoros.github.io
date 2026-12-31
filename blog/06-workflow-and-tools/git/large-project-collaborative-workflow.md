@@ -2,7 +2,6 @@
 title: 大型项目 Git 协作工作流（团队实操版）
 aliases:
   - "Git workflow for large projects (collaborative version)"
-aliases:
   - 大型项目Git协作流程
   - Git Collaborative Workflow
 tags:

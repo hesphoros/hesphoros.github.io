@@ -2,7 +2,6 @@
 title: 编码基础知识
 aliases:
   - 编码基础知识
-aliases:
   - 字符编码基础
   - Character Encoding Basics
 tags:

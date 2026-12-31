@@ -2,7 +2,6 @@
 title: 01 - 认证授权基础与令牌范式：Session、Opaque Token 与自包含令牌
 aliases:
   - 01-认证授权基础与令牌范式：Session、Opaque Token 与自包含令牌
-aliases:
   - 认证与授权基础
   - Token与Session范式对比
   - Opaque Token与自包含令牌

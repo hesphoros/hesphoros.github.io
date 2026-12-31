@@ -2,7 +2,6 @@
 title: 00 - CLAP 插件系统设计思想知识体系总览 (MOC)
 aliases:
   - 00-CLAP插件系统设计思想知识体系MOC
-aliases:
   - CLAP知识体系MOC
   - CLAP MOC
   - CLever Audio Plugin架构总览

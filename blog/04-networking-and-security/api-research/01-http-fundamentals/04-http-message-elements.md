@@ -2,7 +2,6 @@
 title: 04 - HTTP 报文要素：Headers、Cookies、Query、Body
 aliases:
   - 04-HTTP报文要素-Headers-Cookies-Query-Body
-aliases:
   - Headers Cookies Query Body
   - HTTP报文要素
   - HTTP Headers

@@ -2,7 +2,6 @@
 title: 如何写一份高质量的 Git Commit 信息（Conventional Commits 规范）
 aliases:
   - How to write a good Git commit
-aliases:
   - 如何写一份好的 Git Commit 信息
   - Conventional Commits 指南
   - Git Commit 规范

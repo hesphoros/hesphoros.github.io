@@ -2,7 +2,6 @@
 title: 00 - 字符编码知识体系总览 (MOC)
 aliases:
   - 00-字符编码知识体系MOC
-aliases:
   - 字符编码MOC
   - Character Encoding MOC
   - 编码知识体系

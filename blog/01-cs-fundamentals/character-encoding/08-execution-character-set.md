@@ -2,7 +2,6 @@
 title: C/C++ 执行字符集（Execution Character Set）与编译期编码流水线
 aliases:
   - 执行字符集 execution character set
-aliases:
   - 执行字符集
   - Execution Character Set
   - 源字符集与执行字符集

@@ -2,7 +2,6 @@
 title: 08 - HTTP 规范体系与 RFC 9110 导读
 aliases:
   - 08-HTTP规范体系与RFC9110导读
-aliases:
   - HTTP Core
   - RFC 9110导读
   - HTTP规范体系

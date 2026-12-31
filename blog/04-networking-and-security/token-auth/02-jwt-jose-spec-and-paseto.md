@@ -2,7 +2,6 @@
 title: 02 - JWT 与 JOSE 规范家族深度解析：JWS、JWE、JWK、JWKS 与 PASETO
 aliases:
   - 02-JWT与JOSE规范家族深度解析：JWS、JWE、JWK、JWKS与PASETO
-aliases:
   - JWT深度解析
   - JOSE规范家族
   - JWS与JWE详解

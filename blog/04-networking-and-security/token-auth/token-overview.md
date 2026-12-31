@@ -2,7 +2,6 @@
 title: Token 认证与授权体系深度详解（JWT / Refresh / OAuth2 / API Key / CSRF）
 aliases:
   - token
-aliases:
   - Token详解
   - JWT与Token认证
   - Access Token与Refresh Token

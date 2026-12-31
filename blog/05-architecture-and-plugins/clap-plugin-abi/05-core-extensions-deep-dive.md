@@ -2,7 +2,6 @@
 title: 05 - 核心扩展体系全景剖析：参数、并发线程池、GUI、状态持久化与生态扩展
 aliases:
   - 05-核心扩展体系全景剖析：参数、并发线程池、GUI、状态持久化与生态扩展
-aliases:
   - CLAP核心扩展体系
   - CLAP线程池Thread Pool
   - CLAP参数与Cookie优化

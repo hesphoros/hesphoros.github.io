@@ -2,7 +2,6 @@
 title: 02 - 纯 C 稳定 ABI 与微内核扩展机制：Entry、Factory、Plugin 与 Host 契约
 aliases:
   - 02-纯C稳定ABI与微内核扩展机制：Entry、Factory、Plugin与Host契约
-aliases:
   - CLAP纯C ABI设计
   - CLAP微内核与扩展机制
   - clap_plugin_entry与Factory

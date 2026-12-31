@@ -2,7 +2,6 @@
 title: 02 - 底层算法基石：滚动哈希、后缀数组与滑动窗口匹配
 aliases:
   - 02-底层算法基石：滚动哈希、后缀数组与滑动窗口匹配
-aliases:
   - 二进制差分核心算法
   - 滚动哈希与后缀数组
   - Rolling Hash 与 Suffix Array

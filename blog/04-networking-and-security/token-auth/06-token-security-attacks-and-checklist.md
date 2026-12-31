@@ -2,7 +2,6 @@
 title: 06 - Token 安全攻防全景：经典漏洞解剖、渗透测试与防御清单
 aliases:
   - 06-Token安全攻防全景：经典漏洞解剖、渗透测试与防御清单
-aliases:
   - Token安全攻防全景
   - JWT经典漏洞与防御
   - OAuth2安全漏洞剖析

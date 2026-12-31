@@ -2,7 +2,6 @@
 title: 00 - GitHub Projects 学习资料与知识体系总览 (MOC)
 aliases:
   - 00-GitHub Projects知识体系MOC
-aliases:
   - GitHub Projects知识体系MOC
   - GitHub Projects MOC
   - Learn GitHub project

@@ -2,7 +2,6 @@
 title: 06 - 数据格式与编码：JSON、Form、Multipart
 aliases:
   - 06-数据格式与编码-JSON-Form-Multipart
-aliases:
   - JSON Form Multipart
   - HTTP数据格式与编码
   - Content-Type详解

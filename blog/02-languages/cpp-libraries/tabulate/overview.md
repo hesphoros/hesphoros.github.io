@@ -1,21 +1,21 @@
 ---
-title: "README"
+title: "tabulate C++ 命令行表格库详细使用文档"
 aliases:
-  - README
-
-# `tabulate` C++ 命令行表格库详细使用文档
-
-> 这是对 GitHub 官方仓库 [https://github.com/p-ranav/tabulate](https://github.com/p-ranav/tabulate) 内容的系统整理与翻译  
-> 方便你快速掌握表格构建、格式化、访问和自定义样式等所有核心功能。
-
+  - tabulate
+  - Tabulate Lib
 domain: languages
 topic: cpp-libraries
 status: seed
 tags:
   - languages/cpp-libraries
 created: 2025-06-27
-updated: 2025-07-22
+updated: 2026-12-31
 ---
+
+# `tabulate` C++ 命令行表格库详细使用文档
+
+> 这是对 GitHub 官方仓库 [https://github.com/p-ranav/tabulate](https://github.com/p-ranav/tabulate) 内容的系统整理与翻译
+> 方便你快速掌握表格构建、格式化、访问和自定义样式等所有核心功能。
 
 ## 1. 简介
 

@@ -1,7 +1,7 @@
 ---
 title: "Suprise!"
 aliases:
-  - No peeking!
+  - "No peeking!"
 domain: meta
 topic: meta
 status: seed

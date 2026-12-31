@@ -2,7 +2,6 @@
 title: 03 - 主流二进制差分算法深度剖析：bsdiff、xdelta3、HDiffPatch 与 Zstd
 aliases:
   - 03-主流二进制差分算法深度剖析：bsdiff、xdelta3、HDiffPatch 与 Zstd
-aliases:
   - 主流二进制差分算法对比
   - bsdiff xdelta3 HDiffPatch 原理
   - VCDIFF 与 Zstd Patch

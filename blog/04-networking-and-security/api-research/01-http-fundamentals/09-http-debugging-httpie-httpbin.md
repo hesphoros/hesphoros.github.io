@@ -2,7 +2,6 @@
 title: 09 - HTTP 调试与实验手册：HTTPie 与 httpbin
 aliases:
   - 09-HTTP调试与实验手册-HTTPie与httpbin
-aliases:
   - HTTPie与httpbin
   - HTTP调试与实验手册
   - HTTPie

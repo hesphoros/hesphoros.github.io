@@ -2,7 +2,6 @@
 title: 04 - 进阶专题：可执行文件指令级差分（Courgette与Zucchini）与压缩包差分难题
 aliases:
   - 04-进阶专题：可执行文件指令级差分（Courgette与Zucchini）与压缩包差分难题
-aliases:
   - 可执行文件指令级差分
   - Courgette 与 Zucchini 原理
   - APK与ZIP压缩包差分难题

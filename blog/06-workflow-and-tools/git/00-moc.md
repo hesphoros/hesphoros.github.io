@@ -2,7 +2,6 @@
 title: 00 - Git 完整知识体系总览 (MOC)
 aliases:
   - 00-Git知识体系MOC
-aliases:
   - Git知识体系MOC
   - Git MOC
   - Git学习路线

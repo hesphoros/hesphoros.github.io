@@ -2,7 +2,6 @@
 title: 01 - Git 底层原理与四区对象模型
 aliases:
   - 01-Git底层原理与四区对象模型
-aliases:
   - Git底层原理
   - Git对象模型与四区架构
   - Git DAG与HEAD原理

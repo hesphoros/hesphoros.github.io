@@ -2,7 +2,6 @@
 title: 05 - 团队协作分支模型与发布治理：Git Flow、GitHub Flow、Trunk-Based 与 Tag 签名
 aliases:
   - 05-团队协作分支模型与发布治理：Git Flow、GitHub Flow、Trunk-Based与Tag签名
-aliases:
   - Git团队分支模型对比
   - Git Flow与GitHub Flow与Trunk-Based
   - Git Tag与签名与LFS治理

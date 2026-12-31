@@ -2,7 +2,6 @@
 title: 00 - 二进制差分更新知识体系总览 (MOC)
 aliases:
   - 00-二进制差分更新知识体系MOC
-aliases:
   - 二进制差分更新MOC
   - Binary Diff MOC
   - Delta Update 知识体系

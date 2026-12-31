@@ -1,7 +1,7 @@
 ---
 title: "File system Data"
 aliases:
-  - File System Data 
+  - File System Data
 domain: systems-and-os
 topic: windows-internals
 status: seed

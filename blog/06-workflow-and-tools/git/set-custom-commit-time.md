@@ -2,7 +2,6 @@
 title: Git 自定义提交时间与补改历史提交时间
 aliases:
   - Git - Set commit time
-aliases:
   - Git设置提交时间
   - GIT_AUTHOR_DATE 与 GIT_COMMITTER_DATE
 tags:

@@ -2,7 +2,6 @@
 title: 05 - 从零手写一个最小可用的二进制差分引擎（C++ 实战）
 aliases:
   - 05-从零手写一个最小可用的二进制差分引擎（C++ 实战）
-aliases:
   - 手写二进制差分引擎
   - C++实现bsdiff原理
   - minidiff与minipatch实战

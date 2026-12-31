@@ -2,7 +2,6 @@
 title: 02 - HTTP Request 与 Response 报文结构
 aliases:
   - 02-HTTP请求与响应结构
-aliases:
   - HTTP请求与响应结构
   - HTTP Request Response
   - HTTP报文结构

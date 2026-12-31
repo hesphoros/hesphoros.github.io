@@ -2,7 +2,6 @@
 title: 04 - Git 撤销回退与数据救援：Reset、Revert、Stash、Reflog 与 Bisect
 aliases:
   - 04-Git撤销回退与数据救援：Reset、Revert、Stash、Reflog与Bisect
-aliases:
   - Git撤销与回退详解
   - Git Reset与Revert对比
   - Git Reflog数据救援与Bisect

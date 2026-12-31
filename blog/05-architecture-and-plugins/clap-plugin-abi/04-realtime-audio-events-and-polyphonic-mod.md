@@ -2,7 +2,6 @@
 title: 04 - 实时音频处理流水线、统一事件系统与复音调制（Polyphonic Modulation）
 aliases:
   - 04-实时音频处理流水线、统一事件系统与复音调制（Polyphonic Modulation）
-aliases:
   - CLAP音频处理流水线
   - CLAP统一事件系统
   - CLAP复音调制Polyphonic Modulation

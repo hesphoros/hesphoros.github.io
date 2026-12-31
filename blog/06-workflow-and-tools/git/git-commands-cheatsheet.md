@@ -2,7 +2,6 @@
 title: Git 日常高频命令速查手册
 aliases:
   - Git
-aliases:
   - Git基础命令
   - Git命令速查
 tags:

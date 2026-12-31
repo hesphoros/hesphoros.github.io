@@ -2,7 +2,6 @@
 title: Git Submodule 子模块管理实战指南
 aliases:
   - Submodule
-aliases:
   - Git Submodule
   - Git子模块教程
 tags:

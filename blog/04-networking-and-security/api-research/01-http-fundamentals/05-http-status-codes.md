@@ -2,7 +2,6 @@
 title: 05 - HTTP 状态码体系
 aliases:
   - 05-HTTP状态码体系
-aliases:
   - HTTP状态码
   - HTTP状态码体系
   - Status Codes

@@ -2,7 +2,6 @@
 title: 中文编码实战：GBK、BIG5、Windows CP936 与工程坑位
 aliases:
   - "Chinese编码(GBK等)"
-aliases:
   - Chinese编码
   - 中文编码实战
   - CP936与BIG5

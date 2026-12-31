@@ -2,7 +2,6 @@
 title: 02 - 视图布局、自定义字段与高效筛选语法实战
 aliases:
   - 02-视图布局、自定义字段与高效筛选语法实战
-aliases:
   - GitHub Projects视图与布局
   - GitHub Projects自定义字段与Iteration
   - GitHub Projects筛选语法速查

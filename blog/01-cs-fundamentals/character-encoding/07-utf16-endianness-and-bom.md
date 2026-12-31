@@ -2,7 +2,6 @@
 title: UTF-16BE、UTF-16LE、UTF-16 与 BOM 字节序深度解析
 aliases:
   - utf16BE UTF16LE等
-aliases:
   - UTF-16BE与UTF-16LE
   - BOM字节序
   - Endianness与BOM

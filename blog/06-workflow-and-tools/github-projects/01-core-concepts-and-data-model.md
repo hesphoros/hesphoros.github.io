@@ -2,7 +2,6 @@
 title: 01 - GitHub Projects 核心概念、数据模型与选型定位
 aliases:
   - 01-GitHub Projects核心概念、数据模型与选型定位
-aliases:
   - GitHub Projects核心概念
   - GitHub Projects数据模型
   - Projects V2与Classic区别

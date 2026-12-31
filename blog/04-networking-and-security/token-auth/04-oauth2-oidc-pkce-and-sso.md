@@ -2,7 +2,6 @@
 title: 04 - OAuth 2.0 与 OIDC 协议深度剖析：授权流、PKCE、联邦登录与 SSO
 aliases:
   - 04-OAuth 2.0与OIDC协议深度剖析：授权流、PKCE、联邦登录与SSO
-aliases:
   - OAuth2与OIDC深度解析
   - Authorization Code与PKCE
   - OIDC ID Token校验

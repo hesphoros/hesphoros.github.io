@@ -2,7 +2,6 @@
 title: 大型项目 Git 分支策略与工作流建议（Git Flow 实践）
 aliases:
   - Git workflow recommendations for large projects
-aliases:
   - 大型项目Git分支策略建议
   - Git Flow 实践建议
 tags:

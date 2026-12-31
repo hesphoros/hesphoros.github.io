@@ -2,7 +2,6 @@
 title: 07 - 生产级 Token 系统架构与工程实战（网关、微服务与调试排障）
 aliases:
   - 07-生产级Token系统架构与工程实战（网关、微服务与调试排障）
-aliases:
   - 生产级Token架构实战
   - 幻影令牌模式Phantom Token
   - JWT防膨胀与多租户权限设计

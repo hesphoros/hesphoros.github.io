@@ -2,7 +2,6 @@
 title: 05 - API Key、请求签名（HMAC）、CSRF Token 与机器间（M2M）认证
 aliases:
   - 05-API Key、请求签名（HMAC）、CSRF Token与机器间（M2M）认证
-aliases:
   - API Key安全设计
   - HMAC请求签名与防重放
   - CSRF Token深度防御

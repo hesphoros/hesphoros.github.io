@@ -2,7 +2,6 @@
 title: ASCII 与非 ASCII 编码的演进史
 aliases:
   - ASCII 与 非 ASCII编码
-aliases:
   - ASCII与非ASCII编码
   - 字符编码演进史
 tags:

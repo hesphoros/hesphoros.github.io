@@ -2,7 +2,6 @@
 title: Git 常用分支命令极简速查
 aliases:
   - Git-Quick Check of Common Branch Commands
-aliases:
   - Git分支命令速查
   - Git Branch Cheatsheet
 tags:

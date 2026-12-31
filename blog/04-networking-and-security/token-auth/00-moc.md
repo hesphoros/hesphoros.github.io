@@ -2,7 +2,6 @@
 title: 00 - Token 认证与授权知识体系总览 (MOC)
 aliases:
   - 00-Token知识体系MOC
-aliases:
   - Token知识体系MOC
   - Token MOC
   - 认证与授权学习路线

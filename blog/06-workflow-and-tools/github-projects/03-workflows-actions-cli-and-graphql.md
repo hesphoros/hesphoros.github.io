@@ -2,7 +2,6 @@
 title: 03 - 内置工作流、GitHub Actions 自动化与 GraphQL / CLI 编程控制
 aliases:
   - 03-内置工作流、GitHub Actions自动化与GraphQL-CLI编程控制
-aliases:
   - GitHub Projects自动化工作流
   - GitHub Actions自动加入Project
   - gh project CLI命令指南

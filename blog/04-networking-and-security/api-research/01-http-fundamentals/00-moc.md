@@ -2,7 +2,6 @@
 title: 01 - HTTP 基础学习路线与 MOC
 aliases:
   - 00-HTTP基础学习路线与MOC
-aliases:
   - HTTP Fundamentals MOC
   - HTTP基础总览
 tags:

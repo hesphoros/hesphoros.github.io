@@ -2,7 +2,6 @@
 title: 01 - URL 的结构与组成
 aliases:
   - 01-URL结构与组成
-aliases:
   - URL结构与组成
   - URI与URL
   - RFC 3986

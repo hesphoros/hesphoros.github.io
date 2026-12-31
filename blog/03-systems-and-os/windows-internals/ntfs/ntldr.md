@@ -1,7 +1,7 @@
 ---
 title: "Ntdir.dll"
 aliases:
-  - Ntdlr 
+  - Ntdlr
 domain: systems-and-os
 topic: windows-internals
 status: seed
