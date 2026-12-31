@@ -1,1 +1,0 @@
-Thread Environment Block

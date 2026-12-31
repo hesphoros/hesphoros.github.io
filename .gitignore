@@ -26,7 +26,9 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-blog/srv03rtm on win11/深入解析Windows操作系统(第4版).pdf
+# Large reference PDF & nested local third-party skill repo clone
+blog/03-systems-and-os/windows-internals/srv03rtm-on-win11/assets/windows-internals-4th-edition-zh.pdf
+blog/07-study-and-exams/cet-4/vendor/cet-skill/
 
 # generate.py generated artifacts (npm build copies these into docs/)
 public/desktop_*.json
