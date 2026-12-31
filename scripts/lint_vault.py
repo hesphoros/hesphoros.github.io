@@ -39,6 +39,7 @@ FENCED_CODE_RE = re.compile(r"(```[\s\S]*?```|~~~[\s\S]*?~~~)")
 INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
 WIKILINK_RE = re.compile(r"(!?)\[\[([^\]|#\\]+?)(?:#([^\]|\\]+?))?(?:\\?\|[^\]]+)?\]\]")
 MD_LINK_RE = re.compile(r"(!?)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+HTML_IMG_RE = re.compile(r'<img\b[^>]*?\bsrc=["\']([^"\']+)["\']', re.IGNORECASE)
 INLINE_CODE_OUTSIDE_WIKILINK_RE = re.compile(r"`[^`\n]*\[\[[^`\n]*`")
 
 
@@ -384,7 +385,7 @@ def lint_vault(
         for m in MD_LINK_RE.finditer(clean_for_links):
             is_img = m.group(1) == "!"
             href = m.group(2).strip()
-            if href.startswith(("http://", "https://", "mailto:", "#", "file://", "obsidian://")):
+            if href.startswith(("http://", "https://", "mailto:", "#", "file://", "obsidian://", "data:")):
                 continue
             clean_href = unquote(href.split("#", 1)[0])
             if not clean_href:
@@ -395,6 +396,20 @@ def lint_vault(
                     referenced_assets.add(candidate)
             elif in_scope and is_img:
                 issues.append(Issue("error", "missing-asset", rel.as_posix(), f"相对路径图片不存在: '{href}'"))
+
+        # HTML <img src="..."> tags (common in Typora-authored notes)
+        for m in HTML_IMG_RE.finditer(clean_for_links):
+            href = m.group(1).strip()
+            if href.startswith(("http://", "https://", "data:", "/")):
+                continue
+            clean_href = unquote(href.split("#", 1)[0]).replace("\\", "/")
+            if not clean_href:
+                continue
+            candidate = (md.parent / clean_href).resolve()
+            if candidate.exists():
+                referenced_assets.add(candidate)
+            elif in_scope:
+                issues.append(Issue("error", "missing-asset", rel.as_posix(), f"HTML <img> 相对路径图片不存在: '{href}'"))
 
         if not in_scope:
             continue
@@ -509,6 +524,11 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         action="store_true",
         help="即使存在 error 也返回退出码 0（仅做基线报告）。",
     )
+    parser.add_argument(
+        "--strict-warnings",
+        action="store_true",
+        help="将所有 warning（含 orphan-asset）视为校验失败返回非零退出码。",
+    )
     return parser.parse_args(argv)
 
 
@@ -568,7 +588,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     if args.warn_only:
         return 0
-    return 1 if stats["errors"] > 0 else 0
+    if stats["errors"] > 0 or (args.strict_warnings and stats["warnings"] > 0):
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

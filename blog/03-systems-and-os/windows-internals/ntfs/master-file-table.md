@@ -12,7 +12,7 @@ updated: 2026-03-02
 ---
 
 # NTFS Master File Table
-![](../picture/Pasted image 20260106184209.png
+![](assets/pasted-image-20260106184209.png)
 
 包含从 NTFS 分区检索文件所需的信息，例如文件的属性。
 

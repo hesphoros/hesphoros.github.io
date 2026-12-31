@@ -16,7 +16,7 @@ description: Repository rules for hesphoros.github.io and its Obsidian knowledge
 Run both commands from the repository root and ensure **0 errors**:
 
 ```bash
-python3 scripts/lint_vault.py --no-orphans
+python3 scripts/lint_vault.py --strict-warnings
 python3 generate.py --dry-run
 ```
 

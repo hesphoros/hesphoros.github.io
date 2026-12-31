@@ -39,7 +39,7 @@ jobs:
           python-version: '3.10'
 
       - name: Run Vault Linter
-        run: python3 scripts/lint_vault.py --no-orphans
+        run: python3 scripts/lint_vault.py --strict-warnings
 
       - name: Dry-run Static Index Generator
         run: python3 generate.py --dry-run
