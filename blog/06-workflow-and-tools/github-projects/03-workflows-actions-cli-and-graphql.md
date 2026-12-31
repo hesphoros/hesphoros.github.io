@@ -67,7 +67,7 @@ flowchart LR
 | **`Item reopened`** | 已关闭 Issue 重新打开 | 自动把 `Status` 移回 `Todo` / `In Progress` | Bug 复发重新打开时立刻回到视线内 |
 | **`Code changes requested`** | PR 评审被点 Request Changes | 自动移回 `In Progress` | 及时暴露被打回修改的评审项 |
 | **`Pull request approved`** | PR 评审通过 | 自动设为 `Ready to Merge` / `In Review` | 加速合并流水线 |
-| **`Auto-archive items`** | 定时扫描满足条件的旧条目（如 `is:closed status:Done updated:<@today-14d`） | 自动归档（Archive） | **防爆库必备！** 保持看板清爽并远离 1,200 活跃条目上限 |
+| **`Auto-archive items`** | 定时扫描满足条件的旧条目（如 `is:closed updated:<@today-30d`；注意内置归档仅支持 `is:` / `reason:` / `updated:`，不支持 `status:` 自定义列筛选） | 自动归档（Archive） | **防爆库必备！** 保持看板清爽并远离 1,200 活跃条目上限 |
 
 ---
 

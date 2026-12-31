@@ -103,11 +103,11 @@ git push --force-with-lease origin main
 3. **`🧹 Asset & Tooling`（Table）**：Filter `task-type:"Asset Hygiene","Tooling & CI" -status:Done`，追踪瘦身与工具迭代；
 4. **`🗺️ Learning Roadmap`（Roadmap）**：绑定 `Target Date`，按季度查看知识体系演进全貌。
 
-#### 建议在 Project #5 → Workflows 开启的内置自动化（UI 一键启用）
+#### 已在 Project #5 → Workflows 开启的内置自动化（UI 一键启用）
 - **`Auto-add to project`**：仓库选 `hesphoros/hesphoros.github.io`，条件 `is:issue is:open`（今后用新模板提的 Issue 自动入板！）
 - **`Item added to project`**：自动设 `Status = Todo`
 - **`Item closed`**：自动设 `Status = Done`（Commit / PR 写 `Closes #xx` 即自动闭环）
-- **`Auto-archive items`**：自动归档 `is:closed status:Done updated:<@today-30d`，保持看板永远清爽
+- **`Auto-archive items`**：自动归档 `is:closed updated:<@today-30d`（注：GitHub 内置 Auto-archive 仅支持 `is:` / `reason:` / `updated:`，不支持 `status:` 字段；配合已开启的 `Item closed → Done` 规则，等效于已闭环满 30 天自动归档）
 
 ---
 

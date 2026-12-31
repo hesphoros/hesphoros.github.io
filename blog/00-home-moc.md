@@ -16,6 +16,7 @@ created: 2026-12-31
 updated: 2026-12-31
 related:
   - "[[99-meta/00-moc]]"
+  - "[[roadmap-todo]]"
   - "[[style-guide]]"
   - "[[migration-plan]]"
   - "[[01-cs-fundamentals/binary-diff/00-moc]]"
@@ -39,7 +40,7 @@ related:
 > [!abstract] 知识库总览
 > 本页是 `hesphoros.github.io/blog` Obsidian 知识库的顶层地图（Home Map of Content）。全库遵循 [[style-guide|纯英文 kebab-case 规范]] 按领域分层组织，通过标准 YAML Frontmatter 与 Dataview 动态查询持续沉淀计算机基础、编程语言、操作系统、网络与安全、架构与插件、工程效率六大核心技术栈。
 
-元规范入口：[[99-meta/00-moc|Meta MOC]] | 架构规范：[[style-guide|Style Guide]] | 重构进度：[[migration-plan|Migration Plan]]
+元规范入口：[[99-meta/00-moc|Meta MOC]] | 演进 TODO：[[roadmap-todo|Roadmap & TODO]] | 架构规范：[[style-guide|Style Guide]] | 重构进度：[[migration-plan|Migration Plan]]
 
 ---
 
